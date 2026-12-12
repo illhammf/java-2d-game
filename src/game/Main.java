@@ -17,11 +17,11 @@ public class Main {
             window.add(gamePanel);
             window.pack();
 
-            window.setLocationRelativeTo(null);
             window.setVisible(true);
+            window.pack();                      // hitung ulang ukuran setelah bingkai jendela tampil
+            window.setLocationRelativeTo(null); // posisikan di tengah layar
 
             gamePanel.requestFocusInWindow(); // agar tombol keyboard diterima panel
             gamePanel.startGame();            // mulai game loop
-        });
     }
 }
