@@ -23,5 +23,6 @@ public class Main {
 
             gamePanel.requestFocusInWindow(); // agar tombol keyboard diterima panel
             gamePanel.startGame();            // mulai game loop
+        });
     }
 }
