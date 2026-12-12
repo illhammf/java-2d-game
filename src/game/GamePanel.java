@@ -30,7 +30,7 @@ public class GamePanel extends JPanel {
         int startX = (WIDTH_PX - TILE_SIZE) / 2;  // posisi tengah horizontal
         int startY = (HEIGHT_PX - TILE_SIZE) / 2; // posisi tengah vertikal
 
-        player = new Player("Budi", startX, startY, TILE_SIZE);
+        player = new Player("Ilham Firmansyah", startX, startY, TILE_SIZE);
     }
 
     @Override
