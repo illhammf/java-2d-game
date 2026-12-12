@@ -11,7 +11,7 @@ public class Player {
     int x;                 // bilangan bulat: posisi horizontal
     int y;                 // bilangan bulat: posisi vertikal
     int size;              // ukuran karakter (piksel)
-    int speed = 4;         // jarak gerak per langkah (dipakai di Tahap 03)
+    int speed = 4;         // jarak gerak per langkah (piksel)
     double energy = 100.0; // bilangan desimal
     boolean alive = true;  // hanya true atau false
 
@@ -20,6 +20,36 @@ public class Player {
         this.x = x;
         this.y = y;
         this.size = size;
+    }
+
+    // dipanggil sekitar 60 kali per detik oleh game loop
+    public void update(KeyHandler keys) {
+        // IF - ELSE IF: hanya satu arah per sumbu yang dijalankan
+        if (keys.up) {
+            y = y - speed;        // ke atas berarti y berkurang
+        } else if (keys.down) {
+            y += speed;           // += cara singkat dari y = y + speed
+        }
+
+        if (keys.left) {
+            x -= speed;
+        } else if (keys.right) {
+            x += speed;
+        }
+
+        // batasi agar pemain tidak keluar layar
+        if (x < 0) {
+            x = 0;
+        }
+        if (x > GamePanel.WIDTH_PX - size) {
+            x = GamePanel.WIDTH_PX - size;
+        }
+        if (y < 0) {
+            y = 0;
+        }
+        if (y > GamePanel.HEIGHT_PX - size) {
+            y = GamePanel.HEIGHT_PX - size;
+        }
     }
 
     // METHOD yang mengembalikan nilai (return type: int)
