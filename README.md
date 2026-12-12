@@ -1,0 +1,39 @@
+# Java 2D Game
+
+Game 2D sederhana yang dibuat dengan **Java Swing**, tanpa game engine.
+Repository ini adalah bahan belajar mata kuliah **Pemrograman Berorientasi Objek (PBO)**: ternyata Java juga bisa dipakai membuat game.
+
+![Tampilan Tahap 01](screenshots/tahap-01.png)
+
+## Mulai dari sini
+1. [Persiapan: perangkat yang dibutuhkan](docs/persiapan.md)
+2. [Tahap 01: Class dan Object](docs/tahap-01.md)
+
+## Menjalankan
+```powershell
+javac -d out src/game/*.java
+java -cp out game.Main
+```
+
+## Peta Materi
+| Tahap | Pertemuan | Materi | Status di kelas | Kode di repository |
+|---|---|---|---|---|
+| [01](docs/tahap-01.md) | 01 | Introduction to OOP | Sudah | Tersedia |
+| 02 | 02 | Data Type, Variable, Method, Expression | Sudah | Belum |
+| 03 | 03 | Control Statement | Sudah | Belum |
+| 04 | 04 | Function and Parameter | Sudah | Belum |
+| 05 | 05-06 | Encapsulation | Sudah | Belum |
+| 06 | 07 | Memory Management | Sudah | Belum |
+| 07 | 08-09 | Inheritance | Sudah | Belum |
+| 08 | 10 | Polymorphism | Sudah | Belum |
+| 09 | 11 | Exception Handling | Belum | Belum |
+| 10 | 12 | Java Collections Framework | Belum | Belum |
+| 11 | 13 | Java GUI | Belum | Belum |
+| 12 | 14 | Presentasi dan Review | Belum | Belum |
+
+## Melihat kode per tahap
+Setiap tahap diberi Git tag.
+```powershell
+git checkout tahap-01   # melihat kode pada Tahap 01
+git checkout main       # kembali ke versi terbaru
+```
