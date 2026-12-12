@@ -7,30 +7,52 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import javax.swing.JPanel;
 
-// GamePanel adalah kanvas game
-public class GamePanel extends JPanel {
+// GamePanel adalah kanvas game. "implements Runnable" = punya method run() untuk thread
+public class GamePanel extends JPanel implements Runnable {
 
-    // KONSTANTA (static final): nilainya tetap, ditulis dengan HURUF_BESAR
     static final int TILE_SIZE = 48; // ukuran satu petak (piksel)
-    static final int COLUMNS = 16;   // jumlah petak ke samping
-    static final int ROWS = 12;      // jumlah petak ke bawah
+    static final int COLUMNS = 16;
+    static final int ROWS = 12;
+    static final int WIDTH_PX = TILE_SIZE * COLUMNS;  // 768
+    static final int HEIGHT_PX = TILE_SIZE * ROWS;    // 576
+    static final int FPS = 60;                        // target gambar per detik
 
-    // EXPRESSION: nilai dihitung dari nilai lain
-    static final int WIDTH_PX = TILE_SIZE * COLUMNS; // 48 * 16 = 768
-    static final int HEIGHT_PX = TILE_SIZE * ROWS;   // 48 * 12 = 576
-
-    // VARIABEL yang menyimpan objek player
     private final Player player;
+    private final TileMap tileMap = new TileMap();
+    private final KeyHandler keys = new KeyHandler();
+    private Thread gameThread; // jalur eksekusi khusus untuk game loop
 
     public GamePanel() {
         setPreferredSize(new Dimension(WIDTH_PX, HEIGHT_PX));
         setBackground(new Color(99, 155, 86));
+        setFocusable(true);   // panel boleh menerima keyboard
+        addKeyListener(keys); // daftarkan pembaca keyboard
 
-        // variabel lokal: hanya dikenal di dalam constructor ini
-        int startX = (WIDTH_PX - TILE_SIZE) / 2;  // posisi tengah horizontal
-        int startY = (HEIGHT_PX - TILE_SIZE) / 2; // posisi tengah vertikal
-
+        int startX = (WIDTH_PX - TILE_SIZE) / 2;
+        int startY = (HEIGHT_PX - TILE_SIZE) / 2;
         player = new Player("Ilham Firmansyah", startX, startY, TILE_SIZE);
+    }
+
+    public void startGame() {
+        if (gameThread == null) { // IF: cegah loop dibuat dua kali
+            gameThread = new Thread(this);
+            gameThread.start();   // start() akan memanggil run()
+        }
+    }
+
+    // GAME LOOP: ubah data, gambar ulang, tunggu, lalu ulangi
+    @Override
+    public void run() {
+        while (gameThread != null) {
+            player.update(keys); // 1. UPDATE posisi
+            repaint();           // 2. minta Swing menggambar ulang
+
+            try {
+                Thread.sleep(1000 / FPS); // 3. jeda sekitar 16 milidetik
+            } catch (InterruptedException e) { // wajib ditangani (dibahas di Tahap 09)
+                return; // keluar dari loop
+            }
+        }
     }
 
     @Override
@@ -38,16 +60,15 @@ public class GamePanel extends JPanel {
         super.paintComponent(g);
         Graphics2D g2 = (Graphics2D) g;
 
-        player.draw(g2);
+        tileMap.draw(g2, TILE_SIZE); // peta digambar dulu (lapisan bawah)
+        player.draw(g2);             // pemain di atas peta
 
-        // menampilkan isi variabel ke layar
+        g2.setColor(new Color(0, 0, 0, 150)); // hitam transparan agar teks terbaca
+        g2.fillRect(8, 6, 280, 40);
+
         g2.setColor(Color.WHITE);
-        g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 14)); // lebar huruf sama, jadi teks rata
-        g2.drawString("Nama      : " + player.name, 16, 24);   // "+" menggabungkan teks
-        g2.drawString("Posisi    : " + player.x + ", " + player.y, 16, 42);
-        g2.drawString("Kecepatan : " + player.speed, 16, 60);
-        g2.drawString("Energi    : " + player.energy, 16, 78);
-        g2.drawString("Hidup     : " + player.alive, 16, 96);
-        g2.drawString("Petak     : " + player.getColumn() + ", " + player.getRow(), 16, 114);
+        g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 14));
+        g2.drawString("Nama   : " + player.name, 16, 22);
+        g2.drawString("Posisi : " + player.x + ", " + player.y, 16, 40);
     }
 }
