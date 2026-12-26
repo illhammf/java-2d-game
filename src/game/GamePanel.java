@@ -44,7 +44,7 @@ public class GamePanel extends JPanel implements Runnable {
     @Override
     public void run() {
         while (gameThread != null) {
-            player.update(keys); // 1. UPDATE posisi
+            player.update(keys, tileMap); // 1. UPDATE posisi (tileMap dikirim sebagai argumen)
             repaint();           // 2. minta Swing menggambar ulang
 
             try {
