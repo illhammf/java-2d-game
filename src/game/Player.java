@@ -15,6 +15,14 @@ public class Player {
     double energy = 100.0; // bilangan desimal
     boolean alive = true;  // hanya true atau false
 
+    // HITBOX: kotak tak terlihat untuk mendeteksi tabrakan.
+    // Dibuat lebih kecil dari gambar dan hanya di bagian kaki (tampak atas).
+    static final int HIT_X = 8;   // jarak dari sisi kiri karakter
+    static final int HIT_Y = 24;  // jarak dari atas karakter
+    static final int HIT_W = 32;  // lebar hitbox
+    static final int HIT_H = 24;  // tinggi hitbox
+    static final boolean SHOW_HITBOX = true; // ubah ke false untuk menyembunyikan
+
     public Player(String name, int x, int y, int size) {
         this.name = name;
         this.x = x;
@@ -23,32 +31,34 @@ public class Player {
     }
 
     // dipanggil sekitar 60 kali per detik oleh game loop
-    public void update(KeyHandler keys) {
-        // IF - ELSE IF: hanya satu arah per sumbu yang dijalankan
+    // PARAMETER: keys (tombol yang ditekan) dan map (peta untuk memeriksa tabrakan)
+    public void update(KeyHandler keys, TileMap map) {
+        int dx = 0; // perubahan posisi horizontal pada langkah ini
+        int dy = 0; // perubahan posisi vertikal pada langkah ini
+
         if (keys.up) {
-            y = y - speed;        // ke atas berarti y berkurang
+            dy = -speed;
         } else if (keys.down) {
-            y += speed;           // += cara singkat dari y = y + speed
+            dy = speed;
         }
 
         if (keys.left) {
-            x -= speed;
+            dx = -speed;
         } else if (keys.right) {
-            x += speed;
+            dx = speed;
         }
 
-        // batasi agar pemain tidak keluar layar
-        if (x < 0) {
-            x = 0;
+        move(dx, dy, map); // memanggil method lain dengan 3 argumen
+    }
+
+    // Menggeser pemain hanya jika tujuannya tidak terhalang.
+    // Sumbu X dan Y diperiksa TERPISAH agar pemain bisa menyusur dinding.
+    private void move(int dx, int dy, TileMap map) {
+        if (!map.isBlocked(x + dx + HIT_X, y + HIT_Y, HIT_W, HIT_H)) {
+            x += dx; // tujuan aman, geser
         }
-        if (x > GamePanel.WIDTH_PX - size) {
-            x = GamePanel.WIDTH_PX - size;
-        }
-        if (y < 0) {
-            y = 0;
-        }
-        if (y > GamePanel.HEIGHT_PX - size) {
-            y = GamePanel.HEIGHT_PX - size;
+        if (!map.isBlocked(x + HIT_X, y + dy + HIT_Y, HIT_W, HIT_H)) {
+            y += dy;
         }
     }
 
@@ -77,5 +87,10 @@ public class Player {
         g2.fillRect(x + 7 * u, y + 3 * u, u, u);          // mata kanan
         g2.fillRect(x + 2 * u, y + 10 * u, 3 * u, 2 * u); // kaki kiri
         g2.fillRect(x + 7 * u, y + 10 * u, 3 * u, 2 * u); // kaki kanan
+
+        if (SHOW_HITBOX) { // gambar hitbox sebagai garis merah
+            g2.setColor(Color.RED);
+            g2.drawRect(x + HIT_X, y + HIT_Y, HIT_W, HIT_H);
+        }
     }
 }
