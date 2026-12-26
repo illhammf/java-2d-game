@@ -22,6 +22,41 @@ public class TileMap {
         {2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2}
     };
 
+    // METHOD dengan 2 PARAMETER (col, row) dan NILAI BALIK boolean
+    // Menjawab: "apakah petak ini tidak bisa dilewati?"
+    public boolean isSolid(int col, int row) {
+        // petak di luar peta dianggap padat, supaya pemain tidak keluar peta
+        if (row < 0 || row >= map.length || col < 0 || col >= map[0].length) {
+            return true;
+        }
+        return map[row][col] == 2; // hanya pohon (kode 2) yang padat
+    }
+
+    // Menjawab: "apakah kotak (px, py, w, h) menyentuh petak padat?"
+    // px, py = pojok kiri atas kotak dalam piksel; w, h = lebar dan tinggi kotak
+    public boolean isBlocked(int px, int py, int w, int h) {
+        if (px < 0 || py < 0) { // piksel negatif ada di luar peta
+            return true;
+        }
+        int size = GamePanel.TILE_SIZE;
+
+        // piksel diubah menjadi nomor petak (pembagian int membuang sisa)
+        int leftCol = px / size;
+        int rightCol = (px + w - 1) / size; // -1 karena piksel terakhir = px + w - 1
+        int topRow = py / size;
+        int bottomRow = (py + h - 1) / size;
+
+        // periksa semua petak yang tersentuh kotak
+        for (int row = topRow; row <= bottomRow; row++) {
+            for (int col = leftCol; col <= rightCol; col++) {
+                if (isSolid(col, row)) {
+                    return true; // satu petak padat saja sudah cukup
+                }
+            }
+        }
+        return false;
+    }
+
     public void draw(Graphics2D g2, int size) {
         // FOR bersarang: loop luar untuk baris, loop dalam untuk kolom
         for (int row = 0; row < map.length; row++) {
