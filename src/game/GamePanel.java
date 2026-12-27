@@ -30,6 +30,14 @@ public class GamePanel extends JPanel implements Runnable {
         new Coin(12, 6), new Coin(5, 9), new Coin(9, 9), new Coin(13, 10)
     };
 
+    // Musuh berpatroli. Argumen = (kolom, baris, geser x per frame, geser y per frame).
+    // Koin dan musuh masih di array terpisah; keduanya disatukan sebagai Entity di Tahap 08
+    private final Enemy[] enemies = {
+        new Enemy(3, 3, 2, 0),    // horizontal, di antara dua pohon baris 3
+        new Enemy(14, 1, 0, 2),   // vertikal, di sisi kanan peta
+        new Enemy(13, 7, -2, 0)   // horizontal, mulai bergerak ke kiri
+    };
+
     public GamePanel() {
         setPreferredSize(new Dimension(WIDTH_PX, HEIGHT_PX));
         setBackground(new Color(99, 155, 86));
@@ -53,6 +61,7 @@ public class GamePanel extends JPanel implements Runnable {
         while (gameThread != null) {
             player.update(keys, tileMap);
             checkCoins();   // periksa apakah pemain menyentuh koin
+            updateEnemies(); // gerakkan musuh, lalu periksa sentuhan dengan pemain
             repaint();
 
             try {
@@ -68,11 +77,21 @@ public class GamePanel extends JPanel implements Runnable {
     private void checkCoins() {
         for (int i = 0; i < coins.length; i++) {
             Coin c = coins[i]; // menyalin reference, bukan menyalin object
-            if (c != null && c.getBounds().intersects(player.getHitbox())) {
+            if (c != null && c.getHitbox().intersects(player.getHitbox())) {
                 player.collect(c);
                 // Tidak ada lagi yang menunjuk ke object Coin ini setelah method selesai,
                 // sehingga object itu menjadi kandidat GARBAGE COLLECTOR (pembersih memori Java)
                 coins[i] = null;
+            }
+        }
+    }
+
+    // GamePanel hanya memeriksa sentuhan. Akibatnya (energi, jeda kebal) diatur oleh Player
+    private void updateEnemies() {
+        for (Enemy enemy : enemies) {
+            enemy.update(tileMap);
+            if (enemy.getHitbox().intersects(player.getHitbox())) {
+                player.takeDamage(enemy.getDamage());
             }
         }
     }
@@ -112,6 +131,11 @@ public class GamePanel extends JPanel implements Runnable {
                 c.draw(g2);
             }
         }
+        // Coin, Enemy, dan Player sama-sama meng-OVERRIDE draw milik Entity.
+        // Manfaat penuhnya, satu loop untuk semua jenis entity, dibahas di Tahap 08
+        for (Enemy enemy : enemies) {
+            enemy.draw(g2); // tanpa cek null, karena musuh tidak pernah dihapus dari array
+        }
         player.draw(g2);
         drawHud(g2);
     }
@@ -131,12 +155,20 @@ public class GamePanel extends JPanel implements Runnable {
         g2.drawString("Koin   : " + active + " aktif dari " + coins.length, 16, 76);
         g2.drawString("Memori : " + getUsedMemory() + " MB", 16, 94);
 
-        if (active == 0) { // semua kotak sudah null, berarti semua koin terkumpul
-            g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 36));
-            g2.setColor(Color.BLACK);
-            g2.drawString("Semua koin terkumpul!", 192, 152); // bayangan teks
-            g2.setColor(new Color(255, 215, 60));
-            g2.drawString("Semua koin terkumpul!", 190, 150); // teks utama
+        if (!player.isAlive()) {
+            drawMessage(g2, "Energi habis", new Color(255, 110, 110)); // sementara, sampai Tahap 11
+        } else if (active == 0) { // semua kotak sudah null, berarti semua koin terkumpul
+            drawMessage(g2, "Semua koin terkumpul!", new Color(255, 215, 60));
         }
+    }
+
+    // Menulis pesan besar di tengah layar, dengan bayangan hitam di belakangnya
+    private void drawMessage(Graphics2D g2, String text, Color color) {
+        g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 36));
+        int x = (WIDTH_PX - g2.getFontMetrics().stringWidth(text)) / 2; // lebar teks dalam piksel
+        g2.setColor(Color.BLACK);
+        g2.drawString(text, x + 2, 152); // bayangan teks
+        g2.setColor(color);
+        g2.drawString(text, x, 150);     // teks utama
     }
 }

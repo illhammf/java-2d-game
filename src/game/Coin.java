@@ -7,7 +7,8 @@ import java.awt.image.BufferedImage;
 
 // Coin: benda yang bisa dikumpulkan pemain.
 // Semua atribut PRIVATE: dunia luar hanya boleh lewat method (ENKAPSULASI)
-public class Coin {
+// EXTENDS: Coin mewarisi posisi, ukuran, dan getHitbox() dari Entity
+public class Coin extends Entity {
 
     // STATIC: milik class, jadi hanya ada SATU salinan untuk semua koin.
     // Satu object gambar di heap, dipakai bersama oleh delapan object Coin.
@@ -15,14 +16,14 @@ public class Coin {
     private static final BufferedImage IMAGE = createImage();
 
     // TANPA static: setiap object Coin punya salinannya sendiri di heap
-    private final int col;      // final: posisi petak tidak berubah setelah dibuat
-    private final int row;
     private final int value;    // nilai skor koin ini
     private boolean collected;  // false = belum diambil (nilai awal boolean)
 
     public Coin(int col, int row) {
-        this.col = col;
-        this.row = row;
+        // SUPER(...) memanggil constructor Entity untuk mengisi bagian yang diwarisi.
+        // Nomor petak diubah menjadi piksel; hitbox 24 x 24 berada di tengah petak
+        super(col * GamePanel.TILE_SIZE, row * GamePanel.TILE_SIZE, GamePanel.TILE_SIZE,
+              12, 12, 24, 24);
         this.value = 10;
     }
 
@@ -39,12 +40,6 @@ public class Coin {
     // satu-satunya cara mengubah status koin
     public void collect() {
         collected = true;
-    }
-
-    // kotak sentuh koin (lebih kecil dari petaknya)
-    public Rectangle getBounds() {
-        int size = GamePanel.TILE_SIZE;
-        return new Rectangle(col * size + 12, row * size + 12, 24, 24);
     }
 
     // Menggambar koin ke dalam BufferedImage (gambar yang disimpan di memori).
@@ -64,11 +59,13 @@ public class Coin {
         return image;
     }
 
+    // @Override: compiler memastikan method ini benar-benar mengisi draw milik Entity
+    @Override
     public void draw(Graphics2D g2) {
         if (collected) {
             return; // koin yang sudah diambil tidak digambar
         }
-        Rectangle b = getBounds();
+        Rectangle b = getHitbox(); // method warisan dari Entity
         g2.drawImage(IMAGE, b.x - 1, b.y - 1, null); // semua koin memakai gambar yang sama
     }
 }

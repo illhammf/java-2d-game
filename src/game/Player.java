@@ -6,21 +6,22 @@ import java.awt.Rectangle;
 
 // Player menjelaskan data dan perilaku pemain.
 // ENKAPSULASI: atribut dibuat PRIVATE, akses lewat method (getter/setter)
-public class Player {
+// EXTENDS: posisi, ukuran, hitbox, dan tryMove diwarisi dari Entity
+public class Player extends Entity {
 
     // ---- ATRIBUT (private: tidak bisa diubah langsung dari class lain) ----
     private String name = "Pemain";  // nilai bawaan jika nama tidak valid
-    private int x;
-    private int y;
-    private final int size;          // final: ukuran tidak berubah
     private int speed = 4;
     private double energy = 50.0;
     private boolean alive = true;
     private int score;               // nilai awal int = 0
+    private int immuneFrames;        // sisa frame kebal setelah terkena musuh, 0 = tidak kebal
 
     // ---- KONSTANTA ----
     private static final int MAX_SPEED = 8;
     private static final double MAX_ENERGY = 100.0;
+    private static final int IMMUNE_TIME = GamePanel.FPS * 3 / 2; // 90 frame = sekitar 1,5 detik
+    private static final int BLINK_FRAMES = 10; // tampil 10 frame, hilang 10 frame, berulang
     private static final int HIT_X = 8;
     private static final int HIT_Y = 24;
     private static final int HIT_W = 32;
@@ -28,17 +29,13 @@ public class Player {
     private static final boolean SHOW_HITBOX = false; // ubah ke true untuk melihat hitbox
 
     public Player(String name, int x, int y, int size) {
+        // bagian Entity diisi lebih dulu lewat super(...), baru bagian khusus Player
+        super(x, y, size, HIT_X, HIT_Y, HIT_W, HIT_H);
         setName(name); // memakai setter agar validasi ikut berlaku
-        this.x = x;
-        this.y = y;
-        this.size = size;
     }
 
-    // ---- GETTER: membaca nilai ----
+    // ---- GETTER: membaca nilai (getX, getY, getSize diwarisi dari Entity) ----
     public String getName() { return name; }
-    public int getX() { return x; }
-    public int getY() { return y; }
-    public int getSize() { return size; }
     public int getSpeed() { return speed; }
     public double getEnergy() { return energy; }
     public boolean isAlive() { return alive; }
@@ -67,6 +64,10 @@ public class Player {
         } else {
             this.energy = energy;
         }
+
+        if (this.energy == 0) {
+            alive = false; // diperiksa di sini supaya energi 0 selalu berarti kalah
+        }
     }
 
     // Tidak ada setScore: skor hanya boleh BERTAMBAH lewat method ini
@@ -89,13 +90,27 @@ public class Player {
         }
     }
 
-    // Mengembalikan salinan kotak tabrakan, bukan menyerahkan atribut aslinya
-    public Rectangle getHitbox() {
-        return new Rectangle(x + HIT_X, y + HIT_Y, HIT_W, HIT_H);
+    // Terkena musuh. Selama kebal, sentuhan diabaikan: tanpa jeda ini energi berkurang
+    // di SETIAP frame (60 kali per detik) dan habis seketika
+    public void takeDamage(int damage) {
+        if (!alive || immuneFrames > 0) {
+            return;
+        }
+        addEnergy(-damage);
+        if (alive) {
+            immuneFrames = IMMUNE_TIME;
+        }
     }
 
     // ---- PERILAKU ----
     public void update(KeyHandler keys, TileMap map) {
+        if (!alive) {
+            return; // energi habis: tombol tidak lagi berpengaruh
+        }
+        if (immuneFrames > 0) {
+            immuneFrames--; // hitung mundur satu setiap frame
+        }
+
         int dx = 0;
         int dy = 0;
 
@@ -114,25 +129,29 @@ public class Player {
         move(dx, dy, map);
     }
 
+    // Sumbu X dan Y dicoba terpisah, supaya pemain bisa menyusur sisi pohon (Tahap 04)
     private void move(int dx, int dy, TileMap map) {
-        if (!map.isBlocked(x + dx + HIT_X, y + HIT_Y, HIT_W, HIT_H)) {
-            x += dx;
-        }
-        if (!map.isBlocked(x + HIT_X, y + dy + HIT_Y, HIT_W, HIT_H)) {
-            y += dy;
-        }
+        tryMove(dx, 0, map); // tryMove diwarisi dari Entity
+        tryMove(0, dy, map);
     }
 
     public int getColumn() {
-        return x / size;
+        return getX() / getSize();
     }
 
     public int getRow() {
-        return y / size;
+        return getY() / getSize();
     }
 
+    @Override
     public void draw(Graphics2D g2) {
-        int u = size / 12;
+        // Berkedip selama kebal: hasil bagi genap = digambar, ganjil = dilewati
+        if (immuneFrames / BLINK_FRAMES % 2 == 1) {
+            return;
+        }
+        int x = getX();
+        int y = getY();
+        int u = getSize() / 12;
 
         g2.setColor(new Color(241, 194, 160));
         g2.fillRect(x + 2 * u, y, 8 * u, 6 * u);
