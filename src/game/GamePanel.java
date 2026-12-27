@@ -6,6 +6,8 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.io.IOException;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import javax.swing.JPanel;
 
 // GamePanel adalah kanvas game. "implements Runnable" = punya method run() untuk thread
@@ -24,9 +26,14 @@ public class GamePanel extends JPanel implements Runnable {
     private final KeyHandler keys = new KeyHandler();
     private Thread gameThread;
 
-    // POLYMORPHISM: satu array bertipe class induk bisa menampung semua object turunannya.
-    // Isinya REFERENCE ke object di heap; kotaknya menjadi null setelah koin diambil (Tahap 06)
-    private final Entity[] entities;
+    // POLYMORPHISM: satu daftar bertipe class induk menampung semua object turunannya.
+    //
+    // Mengapa bukan ArrayList biasa? Daftar ini dipakai DUA thread: game loop menghapus entity,
+    // sementara Swing membacanya untuk menggambar. ArrayList yang diubah saat sedang dibaca bisa melempar
+    // ConcurrentModificationException secara acak. CopyOnWriteArrayList membuat salinan baru setiap kali
+    // isinya berubah, sehingga pembaca selalu menyelesaikan daftar lama dengan aman.
+    // Keduanya sama-sama List, jadi cara memakainya tidak berbeda
+    private final List<Entity> entities = new CopyOnWriteArrayList<>();
     private final int totalCoins;
     private String mapError; // null = peta berhasil dimuat
 
@@ -40,24 +47,20 @@ public class GamePanel extends JPanel implements Runnable {
         tileMap = new TileMap(data.getTiles());
         player = createPlayer(data.getPlayer());
 
-        // Ukuran array harus dihitung dari jumlah tiap jenis, ditambah 1 untuk pemain
-        EntitySpawn[] coins = data.getCoins();
-        EntitySpawn[] enemies = data.getEnemies();
-        totalCoins = coins.length;
-        entities = new Entity[coins.length + enemies.length + 1];
-
-        // URUTAN ARRAY = URUTAN GAMBAR: yang digambar belakangan menutupi yang sebelumnya.
-        // Karena itu urutannya koin, musuh, lalu pemain di elemen TERAKHIR
-        int next = 0; // nomor kotak berikutnya, harus dinaikkan sendiri (lebih mudah di Tahap 10)
-        for (EntitySpawn spawn : coins) {
-            entities[next] = new Coin(spawn.getCol(), spawn.getRow());
-            next++;
+        // URUTAN DAFTAR = URUTAN GAMBAR: yang digambar belakangan menutupi yang sebelumnya.
+        // Karena itu urutannya koin, ramuan, musuh, lalu pemain PALING AKHIR.
+        // add menaruh di posisi terakhir, jadi ukuran dan nomor kotak tidak perlu diurus lagi
+        for (EntitySpawn spawn : data.getCoins()) {
+            entities.add(new Coin(spawn.getCol(), spawn.getRow()));
         }
-        for (EntitySpawn spawn : enemies) {
-            entities[next] = createEnemy(spawn);
-            next++;
+        for (EntitySpawn spawn : data.getPotions()) {
+            entities.add(new Potion(spawn.getCol(), spawn.getRow()));
         }
-        entities[next] = player;
+        for (EntitySpawn spawn : data.getEnemies()) {
+            entities.add(createEnemy(spawn));
+        }
+        entities.add(player);
+        totalCoins = data.getCoins().size();
     }
 
     // Memuat peta dari file. Jika gagal, game TETAP berjalan dengan peta cadangan.
@@ -125,7 +128,7 @@ public class GamePanel extends JPanel implements Runnable {
         while (gameThread != null) {
             updateEntities(); // semua entity bergerak
             checkTouches();   // akibat bersentuhan dengan pemain
-            removeEntities(); // kosongkan kotak milik entity yang sudah selesai
+            removeEntities(); // keluarkan entity yang sudah selesai dari daftar
             repaint();
 
             // Thread.sleep dideklarasikan "throws InterruptedException", sebuah CHECKED exception:
@@ -140,12 +143,10 @@ public class GamePanel extends JPanel implements Runnable {
     }
 
     // Tidak ada pemeriksaan jenis object di sini. Java yang memilih versi update yang tepat:
-    // koin diam, musuh berpatroli, pengejar mengejar, pemain mengikuti tombol
+    // koin dan ramuan diam, musuh berpatroli, pengejar mengejar, pemain mengikuti tombol
     private void updateEntities() {
         for (Entity e : entities) {
-            if (e != null) {
-                e.update(tileMap);
-            }
+            e.update(tileMap);
         }
     }
 
@@ -153,21 +154,17 @@ public class GamePanel extends JPanel implements Runnable {
     private void checkTouches() {
         for (Entity e : entities) {
             // e != player: pemain tidak perlu diperiksa terhadap dirinya sendiri
-            if (e != null && e != player && e.getHitbox().intersects(player.getHitbox())) {
+            if (e != player && e.getHitbox().intersects(player.getHitbox())) {
                 e.onTouch(player);
             }
         }
     }
 
-    // Memakai for biasa, bukan for-each, karena kita butuh nomor kotak (i) untuk mengisinya dengan null.
-    // Setelah itu tidak ada lagi yang menunjuk ke object-nya, sehingga menjadi kandidat
-    // GARBAGE COLLECTOR. Ukuran array tetap; cara yang lebih praktis ada di Tahap 10
+    // Menghapus semua entity yang isRemoved()-nya true. Tidak ada lagi kotak null yang harus diperiksa
+    // seperti di Tahap 06: entity benar-benar keluar dari daftar, dan daftarnya memendek.
+    // Object-nya tidak lagi ditunjuk siapa pun, sehingga menjadi kandidat garbage collector
     private void removeEntities() {
-        for (int i = 0; i < entities.length; i++) {
-            if (entities[i] != null && entities[i].isRemoved()) {
-                entities[i] = null; // aman dibaca dua kali: hanya thread game loop yang mengisi null
-            }
-        }
+        entities.removeIf(e -> e.isRemoved());
     }
 
     // Memori heap yang sedang terpakai, dalam MB (1 MB = 1024 * 1024 byte)
@@ -182,15 +179,8 @@ public class GamePanel extends JPanel implements Runnable {
         Graphics2D g2 = (Graphics2D) g;
 
         tileMap.draw(g2, TILE_SIZE);
-        for (int i = 0; i < entities.length; i++) {
-            // Array ini dipakai oleh DUA thread: game loop (mengisi null) dan Swing (menggambar).
-            // Jika ditulis "if (entities[i] != null) entities[i].draw(g2)", kotaknya bisa berubah
-            // menjadi null tepat di antara dua pembacaan itu, lalu muncul NullPointerException.
-            // Variabel lokal e membaca kotak SEKALI saja dan hanya milik thread ini (ada di stack)
-            Entity e = entities[i];
-            if (e != null) {
-                e.draw(g2);
-            }
+        for (Entity e : entities) {
+            e.draw(g2);
         }
         drawHud(g2);
         if (mapError != null) {
@@ -210,18 +200,23 @@ public class GamePanel extends JPanel implements Runnable {
 
     // HUD = informasi di layar. Data dibaca lewat GETTER, bukan akses atribut langsung
     private void drawHud(Graphics2D g2) {
-        int active = totalCoins - player.getCoinsCollected(); // dihitung sekali supaya angka dan pesan selalu cocok
+        int active = totalCoins - player.getItemCount(Player.ITEM_COIN); // koin yang belum diambil
 
         g2.setColor(new Color(0, 0, 0, 150));
-        g2.fillRect(8, 6, 280, 96);
+        g2.fillRect(8, 6, 280, 114);
 
         g2.setColor(Color.WHITE);
         g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 14));
         g2.drawString("Nama   : " + player.getName(), 16, 22);
         g2.drawString("Skor   : " + player.getScore(), 16, 40);
         g2.drawString("Energi : " + player.getEnergy(), 16, 58);
+
+        // Item ditulis satu per satu supaya urutannya TETAP. Jika isi HashMap dicetak dengan loop,
+        // urutannya tidak dijamin dan bisa berbeda dari urutan memasukkannya
         g2.drawString("Koin   : " + active + " aktif dari " + totalCoins, 16, 76);
-        g2.drawString("Memori : " + getUsedMemory() + " MB", 16, 94);
+        g2.drawString("Ramuan : " + player.getItemCount(Player.ITEM_POTION) + " (tekan SPASI)", 16, 94);
+
+        g2.drawString("Memori : " + getUsedMemory() + " MB", 16, 112);
 
         if (!player.isAlive()) {
             drawMessage(g2, "Energi habis", new Color(255, 110, 110)); // sementara, sampai Tahap 11

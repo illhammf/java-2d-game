@@ -3,18 +3,21 @@ package game;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 // MapLoader membaca file peta dan memeriksa isinya.
 // Class ini hanya MELAPORKAN kesalahan lewat exception. Yang memutuskan tindakannya adalah
 // pemanggil (GamePanel), karena hanya pemanggil yang tahu apakah game masih bisa dilanjutkan
 public class MapLoader {
 
-    // Simbol di file peta. Petak di bawah P, C, E, V, dan H dianggap rumput
+    // Simbol di file peta. Petak di bawah P, C, R, E, V, dan H dianggap rumput
     static final char TREE = '#';
     static final char GRASS = '.';
     static final char ROAD = '=';
     static final char PLAYER = 'P';
     static final char COIN = 'C';
+    static final char POTION = 'R';
     static final char ENEMY_HORIZONTAL = 'E';
     static final char ENEMY_VERTICAL = 'V';
     static final char CHASER = 'H';
@@ -25,44 +28,39 @@ public class MapLoader {
             ################
             #.....C=.....CV#
             #.##...=.C..#..#
-            #.#E...=....#..#
+            #.#E...=....#R.#
             #......=.......#
             #==============#
             #.C....=P...C..#
             #...#..=.....E.#
             #..##..=..###..#
             #H...C.=.C.....#
-            #......=.....C.#
+            #..R...=.....C.#
             ################""";
 
     // THROWS: mengumumkan bahwa method ini bisa gagal dengan dua cara, dan pemanggil wajib mengurusnya.
     //   IOException        = file tidak ada atau tidak bisa dibaca
     //   MapFormatException = file terbaca, tetapi isinya salah
     public static MapData load(String path) throws IOException, MapFormatException {
-        String[] lines = new String[GamePanel.ROWS];
-        int count = 0;
+        List<String> lines = new ArrayList<>(); // kosong dulu, bertambah setiap kali add dipanggil
 
         // TRY-WITH-RESOURCES: reader yang dibuat di dalam kurung ditutup OTOMATIS saat blok selesai,
         // baik berhasil maupun gagal. File yang tidak ditutup bisa tetap terkunci oleh program
         try (BufferedReader reader = new BufferedReader(new FileReader(path))) {
             String line = reader.readLine();
             while (line != null) { // readLine mengembalikan null jika isi file sudah habis
-                if (count == lines.length) {
-                    throw new MapFormatException(count + 1, "baris berlebih, seharusnya " + GamePanel.ROWS);
-                }
-                lines[count] = line;
-                count++;
+                lines.add(line);
                 line = reader.readLine();
             }
         }
-        return parse(lines, count);
+        return parse(lines);
     }
 
     // Peta cadangan diurai oleh parser yang SAMA, jadi aturannya tidak ditulis dua kali
     public static MapData loadFallback() {
-        String[] lines = FALLBACK.split("\n"); // memecah teks menjadi satu String per baris
+        List<String> lines = List.of(FALLBACK.split("\n")); // memecah teks menjadi satu String per baris
         try {
-            return parse(lines, lines.length);
+            return parse(lines);
         } catch (MapFormatException e) {
             // Teks ini ada di dalam kode. Jika salah, penyebabnya programmer, bukan file pengguna,
             // jadi diganti dengan exception UNCHECKED yang menghentikan program.
@@ -72,7 +70,8 @@ public class MapLoader {
     }
 
     // Memeriksa semua baris, lalu mengubahnya menjadi MapData
-    private static MapData parse(String[] lines, int count) throws MapFormatException {
+    private static MapData parse(List<String> lines) throws MapFormatException {
+        int count = lines.size();
         if (count == 0) {
             throw new MapFormatException(1, "file peta kosong");
         }
@@ -80,14 +79,20 @@ public class MapLoader {
             throw new MapFormatException(count + 1,
                     "tidak ada, peta hanya " + count + " baris, seharusnya " + GamePanel.ROWS);
         }
+        if (count > GamePanel.ROWS) {
+            throw new MapFormatException(GamePanel.ROWS + 1, "baris berlebih, seharusnya " + GamePanel.ROWS);
+        }
 
-        // PUTARAN 1: periksa simbol sambil menghitung, karena ukuran array harus diketahui
-        // sebelum array dibuat. ArrayList di Tahap 10 bisa bertambah sendiri tanpa dihitung dulu
-        int playerCount = 0;
-        int coinCount = 0;
-        int enemyCount = 0;
+        // Di Tahap 09 peta dibaca DUA KALI: putaran pertama hanya menghitung, karena ukuran array
+        // harus diketahui sebelum array dibuat. ArrayList bertambah sendiri, jadi cukup SATU putaran
+        // dan tidak ada lagi nomor kotak yang harus dinaikkan dengan tangan
+        int[][] tiles = new int[GamePanel.ROWS][GamePanel.COLUMNS]; // ukurannya pasti, jadi tetap array
+        EntitySpawn player = null;
+        List<EntitySpawn> coins = new ArrayList<>();
+        List<EntitySpawn> potions = new ArrayList<>();
+        List<EntitySpawn> enemies = new ArrayList<>();
         for (int row = 0; row < GamePanel.ROWS; row++) {
-            String line = lines[row];
+            String line = lines.get(row);
             int lineNumber = row + 1; // indeks mulai dari 0, nomor baris di editor mulai dari 1
             if (line.length() != GamePanel.COLUMNS) {
                 throw new MapFormatException(lineNumber,
@@ -96,54 +101,30 @@ public class MapLoader {
             for (int col = 0; col < GamePanel.COLUMNS; col++) {
                 char symbol = line.charAt(col);
                 switch (symbol) {
-                    case TREE, GRASS, ROAD -> { } // petak biasa, tidak perlu dihitung
-                    case COIN -> coinCount++;
-                    case ENEMY_HORIZONTAL, ENEMY_VERTICAL, CHASER -> enemyCount++;
+                    case GRASS -> { } // tidak perlu diisi, nilai awal petak sudah 0 = rumput
+                    case TREE -> tiles[row][col] = TileMap.TREE;
+                    case ROAD -> tiles[row][col] = TileMap.ROAD;
+                    case COIN -> coins.add(new EntitySpawn(symbol, col, row));
+                    case POTION -> potions.add(new EntitySpawn(symbol, col, row));
+                    case ENEMY_HORIZONTAL, ENEMY_VERTICAL, CHASER ->
+                            enemies.add(new EntitySpawn(symbol, col, row));
                     case PLAYER -> {
-                        playerCount++;
-                        if (playerCount > 1) {
+                        if (player != null) {
                             throw new MapFormatException(lineNumber, "ada P kedua, seharusnya hanya satu");
                         }
+                        player = new EntitySpawn(symbol, col, row);
                     }
                     default -> throw new MapFormatException(lineNumber,
                             "simbol '" + symbol + "' di kolom " + (col + 1) + " tidak dikenal");
                 }
             }
         }
-        if (playerCount == 0) {
+        if (player == null) {
             throw new MapFormatException("Tidak ada P (posisi awal pemain)");
         }
-        if (coinCount == 0) {
+        if (coins.isEmpty()) {
             throw new MapFormatException("Tidak ada C (koin), minimal satu");
         }
-
-        // PUTARAN 2: ukuran sudah diketahui, buat array lalu isi.
-        // Peta dibaca dua kali dan nomor kotaknya harus diurus sendiri: repot, tetapi begitulah array
-        int[][] tiles = new int[GamePanel.ROWS][GamePanel.COLUMNS]; // nilai awal 0 = rumput
-        EntitySpawn player = null;
-        EntitySpawn[] coins = new EntitySpawn[coinCount];
-        EntitySpawn[] enemies = new EntitySpawn[enemyCount];
-        int nextCoin = 0;  // nomor kotak kosong berikutnya
-        int nextEnemy = 0;
-        for (int row = 0; row < GamePanel.ROWS; row++) {
-            for (int col = 0; col < GamePanel.COLUMNS; col++) {
-                char symbol = lines[row].charAt(col);
-                switch (symbol) {
-                    case TREE -> tiles[row][col] = TileMap.TREE;
-                    case ROAD -> tiles[row][col] = TileMap.ROAD;
-                    case PLAYER -> player = new EntitySpawn(symbol, col, row);
-                    case COIN -> {
-                        coins[nextCoin] = new EntitySpawn(symbol, col, row);
-                        nextCoin++;
-                    }
-                    case ENEMY_HORIZONTAL, ENEMY_VERTICAL, CHASER -> {
-                        enemies[nextEnemy] = new EntitySpawn(symbol, col, row);
-                        nextEnemy++;
-                    }
-                    default -> { } // rumput: tetap 0
-                }
-            }
-        }
-        return new MapData(tiles, player, coins, enemies);
+        return new MapData(tiles, player, coins, potions, enemies);
     }
 }

@@ -3,21 +3,24 @@ Kode sumber Java 2D Game
 Folder game (package game)
 
 Main.java        titik awal program, membuat jendela
-GamePanel.java   kanvas game: game loop, array semua entity, dan informasi di layar
+GamePanel.java   kanvas game: game loop, daftar semua entity, dan informasi di layar
 Entity.java      class induk: posisi, ukuran, hitbox, gerak, dan perilaku bawaan
-Player.java      pemain: nama, skor, energi, jeda kebal (turunan Entity)
+Player.java      pemain: nama, skor, energi, jeda kebal, inventory (turunan Entity)
 Coin.java        koin yang bisa dikumpulkan (turunan Entity)
+Potion.java      ramuan pemulih energi, disimpan di inventory (turunan Entity)
 Enemy.java       musuh yang berpatroli (turunan Entity)
 ChaserEnemy.java musuh yang mengejar pemain (turunan Enemy)
+PathFinder.java  mencari jalan terpendek dengan BFS, dipakai ChaserEnemy
 MapLoader.java   membaca dan memeriksa file peta
 MapData.java     hasil membaca peta: petak dan posisi entity
 EntitySpawn.java simbol dan posisi satu entity di file peta
 MapFormatException.java  kesalahan isi file peta, dengan nomor baris
 TileMap.java     data peta, gambar peta, dan pemeriksaan petak padat
-KeyHandler.java  mencatat tombol arah yang sedang ditekan
+KeyHandler.java  mencatat tombol arah dan tombol SPASI
 
 Folder demo (package demo), tidak dipakai oleh game
 MemoryDemo.java  bukti konsep memori di terminal (Tahap 06)
 ExceptionDemo.java  contoh exception di terminal (Tahap 09)
+CollectionsDemo.java  contoh List, Map, dan Queue di terminal (Tahap 10)
 
 Penjelasan tiap tahap ada di folder docs.

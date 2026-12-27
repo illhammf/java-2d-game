@@ -2,16 +2,21 @@ package game;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.Point;
 
 // ChaserEnemy: musuh yang mengejar pemain bila pemain cukup dekat.
 // Turunan dari Enemy, jadi hitbox, patroli, dan onTouch (mengurangi energi) langsung diwarisi.
 //
-// Manfaat POLYMORPHISM: jenis baru ini cukup ditambahkan ke array Entity[] di GamePanel.
+// Manfaat POLYMORPHISM: jenis baru ini cukup ditambahkan ke daftar List<Entity> di GamePanel.
 // Tidak ada satu pun loop yang berubah, karena ChaserEnemy juga Entity
 public class ChaserEnemy extends Enemy {
 
     private static final int CHASE_RANGE = 5 * GamePanel.TILE_SIZE; // jarak pandang: 5 petak
     private static final int CHASE_SPEED = 2; // lebih lambat dari pemain (4), supaya bisa dihindari
+    private static final int MAX_STEPS = 10; // batas panjang jalan memutar, dalam petak
+
+    // true = memutari pohon dengan BFS. false = mendekat lurus seperti Tahap 08 dan 09
+    private static final boolean USE_PATHFINDING = true;
 
     private final Player target; // reference ke pemain yang dikejar, bukan salinannya
 
@@ -31,19 +36,34 @@ public class ChaserEnemy extends Enemy {
         boolean near = Math.hypot(distanceX, distanceY) < CHASE_RANGE;
 
         if (near && target.isAlive()) {
-            chase(distanceX, distanceY, map);
+            Point next = null;
+            if (USE_PATHFINDING) {
+                next = PathFinder.findNextTile(map, tileOf(this), tileOf(target), MAX_STEPS);
+            }
+            if (next != null) {
+                // bergerak ke petak berikutnya di jalur, bukan langsung ke pemain
+                chase(next.x * getSize() - getX(), next.y * getSize() - getY(), map);
+            } else {
+                chase(distanceX, distanceY, map); // sudah satu petak, tidak ada jalan, atau BFS dimatikan
+            }
+            lookAt(distanceX, distanceY); // mata selalu ke arah pemain
         } else {
             super.update(map); // SUPER.method(): pakai versi Enemy, yaitu berpatroli
         }
     }
 
+    // Petak tempat titik tengah hitbox berada. Untuk pemain, itu adalah petak yang dipijak kakinya
+    private Point tileOf(Entity entity) {
+        int centerX = (int) entity.getHitbox().getCenterX();
+        int centerY = (int) entity.getHitbox().getCenterY();
+        return new Point(centerX / getSize(), centerY / getSize());
+    }
+
     // Sumbu X dan Y dicoba terpisah seperti Player, sehingga bisa menyusur sisi pohon.
-    // Pengejar hanya mendekat lurus dan tidak mencari jalan memutar, jadi ia BISA tersangkut
-    // di balik pohon. Pemain boleh memanfaatkannya untuk berlindung
+    // Tanpa BFS, pengejar hanya mendekat lurus dan bisa tersangkut di balik pohon
     private void chase(int distanceX, int distanceY, TileMap map) {
         tryMove(limitStep(distanceX), 0, map); // tidak menembus pohon, karena memakai tryMove
         tryMove(0, limitStep(distanceY), map);
-        lookAt(distanceX, distanceY);
     }
 
     // Membatasi langkah antara -2 dan 2. Jika jaraknya hanya 1 piksel, langkahnya juga 1
