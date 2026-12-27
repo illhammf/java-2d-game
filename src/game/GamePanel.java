@@ -24,7 +24,7 @@ public class GamePanel extends JPanel implements Runnable {
 
     // ARRAY of object: satu variabel menyimpan banyak koin. Argumen = (kolom, baris)
     private final Coin[] coins = {
-        new Coin(3, 1), new Coin(9, 2), new Coin(13, 1), new Coin(2, 6),
+        new Coin(6, 1), new Coin(9, 2), new Coin(13, 1), new Coin(2, 6),
         new Coin(12, 6), new Coin(5, 9), new Coin(9, 9), new Coin(13, 10)
     };
 
