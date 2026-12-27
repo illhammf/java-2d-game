@@ -19,12 +19,18 @@ public class Coin extends Entity {
     private final int value;    // nilai skor koin ini
     private boolean collected;  // false = belum diambil (nilai awal boolean)
 
+    // OVERLOADING: dua constructor bernama sama, dibedakan oleh daftar parameternya.
+    // Versi pendek memakai nilai standar 10. THIS(...) memanggil constructor lain di class yang sama
     public Coin(int col, int row) {
+        this(col, row, 10);
+    }
+
+    public Coin(int col, int row, int value) {
         // SUPER(...) memanggil constructor Entity untuk mengisi bagian yang diwarisi.
         // Nomor petak diubah menjadi piksel; hitbox 24 x 24 berada di tengah petak
         super(col * GamePanel.TILE_SIZE, row * GamePanel.TILE_SIZE, GamePanel.TILE_SIZE,
               12, 12, 24, 24);
-        this.value = 10;
+        this.value = value;
     }
 
     // GETTER: hanya membaca, tanpa setter karena nilainya tidak boleh diubah dari luar
@@ -40,6 +46,19 @@ public class Coin extends Entity {
     // satu-satunya cara mengubah status koin
     public void collect() {
         collected = true;
+    }
+
+    // OVERRIDING: tersentuh pemain berarti diambil. "this" = object koin ini sendiri.
+    // Skor, energi, dan penandaan koin diurus oleh collect milik Player (Tahap 05)
+    @Override
+    public void onTouch(Player player) {
+        player.collect(this);
+    }
+
+    // Koin yang sudah diambil boleh dihapus dari array
+    @Override
+    public boolean isRemoved() {
+        return collected;
     }
 
     // Menggambar koin ke dalam BufferedImage (gambar yang disimpan di memori).

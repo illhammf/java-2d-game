@@ -3,11 +3,12 @@ Kode sumber Java 2D Game
 Folder game (package game)
 
 Main.java        titik awal program, membuat jendela
-GamePanel.java   kanvas game: game loop, pemeriksaan koin dan musuh, dan informasi di layar
-Entity.java      class induk: posisi, ukuran, hitbox, dan gerak
+GamePanel.java   kanvas game: game loop, array semua entity, dan informasi di layar
+Entity.java      class induk: posisi, ukuran, hitbox, gerak, dan perilaku bawaan
 Player.java      pemain: nama, skor, energi, jeda kebal (turunan Entity)
 Coin.java        koin yang bisa dikumpulkan (turunan Entity)
 Enemy.java       musuh yang berpatroli (turunan Entity)
+ChaserEnemy.java musuh yang mengejar pemain (turunan Enemy)
 TileMap.java     data peta, gambar peta, dan pemeriksaan petak padat
 KeyHandler.java  mencatat tombol arah yang sedang ditekan
 

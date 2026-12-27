@@ -22,21 +22,10 @@ public class GamePanel extends JPanel implements Runnable {
     private final KeyHandler keys = new KeyHandler();
     private Thread gameThread;
 
-    // ARRAY of object: isinya bukan object koin, melainkan REFERENCE (alamat) ke object di heap.
-    // final hanya mengunci variabel coins; isi kotaknya tetap boleh diganti, misalnya menjadi null.
-    // Argumen = (kolom, baris)
-    private final Coin[] coins = {
-        new Coin(6, 1), new Coin(9, 2), new Coin(13, 1), new Coin(2, 6),
-        new Coin(12, 6), new Coin(5, 9), new Coin(9, 9), new Coin(13, 10)
-    };
-
-    // Musuh berpatroli. Argumen = (kolom, baris, geser x per frame, geser y per frame).
-    // Koin dan musuh masih di array terpisah; keduanya disatukan sebagai Entity di Tahap 08
-    private final Enemy[] enemies = {
-        new Enemy(3, 3, 2, 0),    // horizontal, di antara dua pohon baris 3
-        new Enemy(14, 1, 0, 2),   // vertikal, di sisi kanan peta
-        new Enemy(13, 7, -2, 0)   // horizontal, mulai bergerak ke kiri
-    };
+    // POLYMORPHISM: satu array bertipe class induk bisa menampung semua object turunannya.
+    // Isinya REFERENCE ke object di heap; kotaknya menjadi null setelah koin diambil (Tahap 06)
+    private final Entity[] entities;
+    private int totalCoins; // bertambah setiap kali createCoin dipanggil
 
     public GamePanel() {
         setPreferredSize(new Dimension(WIDTH_PX, HEIGHT_PX));
@@ -46,7 +35,27 @@ public class GamePanel extends JPanel implements Runnable {
 
         int startX = (WIDTH_PX - TILE_SIZE) / 2;
         int startY = (HEIGHT_PX - TILE_SIZE) / 2;
-        player = new Player("Ilham Firmansyah", startX, startY, TILE_SIZE);
+        player = new Player("Ilham Firmansyah", startX, startY, TILE_SIZE, keys);
+
+        // URUTAN ARRAY = URUTAN GAMBAR: yang digambar belakangan menutupi yang sebelumnya.
+        // Karena itu pemain ditaruh TERAKHIR, supaya selalu tampil paling atas
+        entities = new Entity[] {
+            // koin, argumen = (kolom, baris)
+            createCoin(6, 1), createCoin(9, 2), createCoin(13, 1), createCoin(2, 6),
+            createCoin(12, 6), createCoin(5, 9), createCoin(9, 9), createCoin(13, 10),
+            // musuh, argumen = (kolom, baris, geser x per frame, geser y per frame)
+            new Enemy(3, 3, 2, 0),    // horizontal, di antara dua pohon baris 3
+            new Enemy(14, 1, 0, 2),   // vertikal, di sisi kanan peta
+            new Enemy(13, 7, -2, 0),  // horizontal, mulai bergerak ke kiri
+            new ChaserEnemy(1, 9, 0, -2, player), // vertikal di sisi kiri, mengejar bila pemain dekat
+            player
+        };
+    }
+
+    // Membuat koin sekaligus menghitungnya, sehingga total koin selalu cocok dengan isi array
+    private Coin createCoin(int col, int row) {
+        totalCoins++;
+        return new Coin(col, row);
     }
 
     public void startGame() {
@@ -59,9 +68,9 @@ public class GamePanel extends JPanel implements Runnable {
     @Override
     public void run() {
         while (gameThread != null) {
-            player.update(keys, tileMap);
-            checkCoins();   // periksa apakah pemain menyentuh koin
-            updateEnemies(); // gerakkan musuh, lalu periksa sentuhan dengan pemain
+            updateEntities(); // semua entity bergerak
+            checkTouches();   // akibat bersentuhan dengan pemain
+            removeEntities(); // kosongkan kotak milik entity yang sudah selesai
             repaint();
 
             try {
@@ -72,41 +81,35 @@ public class GamePanel extends JPanel implements Runnable {
         }
     }
 
-    // Koin yang tersentuh diambil, lalu DIHAPUS dari array.
-    // Memakai for biasa, bukan for-each, karena kita butuh nomor kotak (i) untuk mengisinya dengan null
-    private void checkCoins() {
-        for (int i = 0; i < coins.length; i++) {
-            Coin c = coins[i]; // menyalin reference, bukan menyalin object
-            if (c != null && c.getHitbox().intersects(player.getHitbox())) {
-                player.collect(c);
-                // Tidak ada lagi yang menunjuk ke object Coin ini setelah method selesai,
-                // sehingga object itu menjadi kandidat GARBAGE COLLECTOR (pembersih memori Java)
-                coins[i] = null;
+    // Tidak ada pemeriksaan jenis object di sini. Java yang memilih versi update yang tepat:
+    // koin diam, musuh berpatroli, pengejar mengejar, pemain mengikuti tombol
+    private void updateEntities() {
+        for (Entity e : entities) {
+            if (e != null) {
+                e.update(tileMap);
             }
         }
     }
 
-    // GamePanel hanya memeriksa sentuhan. Akibatnya (energi, jeda kebal) diatur oleh Player
-    private void updateEnemies() {
-        for (Enemy enemy : enemies) {
-            enemy.update(tileMap);
-            if (enemy.getHitbox().intersects(player.getHitbox())) {
-                player.takeDamage(enemy.getDamage());
+    // GamePanel hanya tahu "ada yang tersentuh". Akibatnya ditentukan oleh onTouch masing-masing
+    private void checkTouches() {
+        for (Entity e : entities) {
+            // e != player: pemain tidak perlu diperiksa terhadap dirinya sendiri
+            if (e != null && e != player && e.getHitbox().intersects(player.getHitbox())) {
+                e.onTouch(player);
             }
         }
     }
 
-    // Menghitung koin yang masih aktif, yaitu kotak array yang tidak null.
-    // Ukuran array tidak pernah berubah: coins.length tetap 8 walaupun semua isinya null.
-    // Karena itu setiap pembacaan harus memeriksa null. Cara yang lebih praktis ada di Tahap 10
-    private int countActive() {
-        int total = 0;
-        for (int i = 0; i < coins.length; i++) {
-            if (coins[i] != null) {
-                total++;
+    // Memakai for biasa, bukan for-each, karena kita butuh nomor kotak (i) untuk mengisinya dengan null.
+    // Setelah itu tidak ada lagi yang menunjuk ke object-nya, sehingga menjadi kandidat
+    // GARBAGE COLLECTOR. Ukuran array tetap; cara yang lebih praktis ada di Tahap 10
+    private void removeEntities() {
+        for (int i = 0; i < entities.length; i++) {
+            if (entities[i] != null && entities[i].isRemoved()) {
+                entities[i] = null; // aman dibaca dua kali: hanya thread game loop yang mengisi null
             }
         }
-        return total;
     }
 
     // Memori heap yang sedang terpakai, dalam MB (1 MB = 1024 * 1024 byte)
@@ -121,28 +124,22 @@ public class GamePanel extends JPanel implements Runnable {
         Graphics2D g2 = (Graphics2D) g;
 
         tileMap.draw(g2, TILE_SIZE);
-        for (int i = 0; i < coins.length; i++) {
+        for (int i = 0; i < entities.length; i++) {
             // Array ini dipakai oleh DUA thread: game loop (mengisi null) dan Swing (menggambar).
-            // Jika ditulis "if (coins[i] != null) coins[i].draw(g2)", kotaknya bisa berubah menjadi
-            // null tepat di antara dua pembacaan itu, lalu muncul NullPointerException.
-            // Variabel lokal c membaca kotak SEKALI saja dan hanya milik thread ini (ada di stack)
-            Coin c = coins[i];
-            if (c != null) {
-                c.draw(g2);
+            // Jika ditulis "if (entities[i] != null) entities[i].draw(g2)", kotaknya bisa berubah
+            // menjadi null tepat di antara dua pembacaan itu, lalu muncul NullPointerException.
+            // Variabel lokal e membaca kotak SEKALI saja dan hanya milik thread ini (ada di stack)
+            Entity e = entities[i];
+            if (e != null) {
+                e.draw(g2);
             }
         }
-        // Coin, Enemy, dan Player sama-sama meng-OVERRIDE draw milik Entity.
-        // Manfaat penuhnya, satu loop untuk semua jenis entity, dibahas di Tahap 08
-        for (Enemy enemy : enemies) {
-            enemy.draw(g2); // tanpa cek null, karena musuh tidak pernah dihapus dari array
-        }
-        player.draw(g2);
         drawHud(g2);
     }
 
     // HUD = informasi di layar. Data dibaca lewat GETTER, bukan akses atribut langsung
     private void drawHud(Graphics2D g2) {
-        int active = countActive(); // dihitung sekali supaya angka dan pesan selalu cocok
+        int active = totalCoins - player.getCoinsCollected(); // dihitung sekali supaya angka dan pesan selalu cocok
 
         g2.setColor(new Color(0, 0, 0, 150));
         g2.fillRect(8, 6, 280, 96);
@@ -152,12 +149,12 @@ public class GamePanel extends JPanel implements Runnable {
         g2.drawString("Nama   : " + player.getName(), 16, 22);
         g2.drawString("Skor   : " + player.getScore(), 16, 40);
         g2.drawString("Energi : " + player.getEnergy(), 16, 58);
-        g2.drawString("Koin   : " + active + " aktif dari " + coins.length, 16, 76);
+        g2.drawString("Koin   : " + active + " aktif dari " + totalCoins, 16, 76);
         g2.drawString("Memori : " + getUsedMemory() + " MB", 16, 94);
 
         if (!player.isAlive()) {
             drawMessage(g2, "Energi habis", new Color(255, 110, 110)); // sementara, sampai Tahap 11
-        } else if (active == 0) { // semua kotak sudah null, berarti semua koin terkumpul
+        } else if (active == 0) { // tidak ada koin yang tersisa
             drawMessage(g2, "Semua koin terkumpul!", new Color(255, 215, 60));
         }
     }

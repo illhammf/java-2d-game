@@ -56,6 +56,25 @@ public abstract class Entity {
         return true;
     }
 
+    // ---- Perilaku BAWAAN: turunan boleh menimpanya (OVERRIDING) bila butuh perilaku lain ----
+    // Bukan abstract, jadi turunan yang tidak membutuhkannya tidak wajib menulis apa pun.
+    //
+    // Saat GamePanel memanggil e.update(...), Java melihat OBJECT yang ditunjuk e ketika program
+    // berjalan, lalu menjalankan versi milik object itu. Inilah DYNAMIC BINDING
+
+    // Dipanggil setiap frame. Bawaan: diam saja (dipakai Coin)
+    public void update(TileMap map) {
+    }
+
+    // Dipanggil saat hitbox entity ini bersentuhan dengan pemain. Bawaan: tidak terjadi apa-apa
+    public void onTouch(Player player) {
+    }
+
+    // true = entity sudah selesai dipakai dan boleh dihapus dari array. Bawaan: tidak pernah
+    public boolean isRemoved() {
+        return false;
+    }
+
     // METHOD ABSTRACT: tidak punya isi, karena bentuk tiap entity berbeda.
     // Setiap turunan WAJIB menulis isinya sendiri, jika tidak, compiler menolak
     public abstract void draw(Graphics2D g2);

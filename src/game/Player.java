@@ -15,12 +15,15 @@ public class Player extends Entity {
     private double energy = 50.0;
     private boolean alive = true;
     private int score;               // nilai awal int = 0
+    private int coinsCollected;      // jumlah koin yang sudah diambil
+    private final KeyHandler keys;   // tombol yang mengendalikan pemain ini
     private int immuneFrames;        // sisa frame kebal setelah terkena musuh, 0 = tidak kebal
 
     // ---- KONSTANTA ----
     private static final int MAX_SPEED = 8;
     private static final double MAX_ENERGY = 100.0;
     private static final int IMMUNE_TIME = GamePanel.FPS * 3 / 2; // 90 frame = sekitar 1,5 detik
+    private static final int DEFAULT_DAMAGE = 10; // energi yang berkurang pada takeDamage()
     private static final int BLINK_FRAMES = 10; // tampil 10 frame, hilang 10 frame, berulang
     private static final int HIT_X = 8;
     private static final int HIT_Y = 24;
@@ -28,10 +31,18 @@ public class Player extends Entity {
     private static final int HIT_H = 24;
     private static final boolean SHOW_HITBOX = false; // ubah ke true untuk melihat hitbox
 
+    // OVERLOADING constructor: versi tanpa keyboard, misalnya untuk MemoryDemo.
+    // KeyHandler baru tidak terhubung ke jendela mana pun, jadi pemainnya diam
     public Player(String name, int x, int y, int size) {
+        this(name, x, y, size, new KeyHandler());
+    }
+
+    // KeyHandler diterima di sini, bukan di update, supaya parameter update SAMA untuk semua Entity
+    public Player(String name, int x, int y, int size, KeyHandler keys) {
         // bagian Entity diisi lebih dulu lewat super(...), baru bagian khusus Player
         super(x, y, size, HIT_X, HIT_Y, HIT_W, HIT_H);
         setName(name); // memakai setter agar validasi ikut berlaku
+        this.keys = keys;
     }
 
     // ---- GETTER: membaca nilai (getX, getY, getSize diwarisi dari Entity) ----
@@ -40,6 +51,7 @@ public class Player extends Entity {
     public double getEnergy() { return energy; }
     public boolean isAlive() { return alive; }
     public int getScore() { return score; }
+    public int getCoinsCollected() { return coinsCollected; }
 
     // ---- SETTER dengan VALIDASI: menjaga data tetap masuk akal ----
     public void setName(String name) {
@@ -87,23 +99,32 @@ public class Player extends Entity {
             coin.collect();
             addScore(coin.getValue());
             addEnergy(10);
+            coinsCollected++;
         }
+    }
+
+    // OVERLOADING: dua method bernama takeDamage, dibedakan oleh parameternya.
+    // Pilihannya sudah pasti saat KOMPILASI, berbeda dengan overriding yang dipilih saat program berjalan
+    public void takeDamage() {
+        takeDamage(DEFAULT_DAMAGE); // memanggil versi di bawah, supaya aturan kebal ditulis sekali saja
     }
 
     // Terkena musuh. Selama kebal, sentuhan diabaikan: tanpa jeda ini energi berkurang
     // di SETIAP frame (60 kali per detik) dan habis seketika
-    public void takeDamage(int damage) {
+    public void takeDamage(int amount) {
         if (!alive || immuneFrames > 0) {
             return;
         }
-        addEnergy(-damage);
+        addEnergy(-amount);
         if (alive) {
             immuneFrames = IMMUNE_TIME;
         }
     }
 
     // ---- PERILAKU ----
-    public void update(KeyHandler keys, TileMap map) {
+    // OVERRIDING update milik Entity: pemain bergerak mengikuti tombol
+    @Override
+    public void update(TileMap map) {
         if (!alive) {
             return; // energi habis: tombol tidak lagi berpengaruh
         }
