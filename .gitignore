@@ -1,2 +1,5 @@
 # hasil kompilasi tidak perlu di-push
 out/
+
+# file yang dihasilkan oleh editor
+*.CLAUDE.md
