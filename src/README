@@ -1,4 +1,6 @@
-Kode sumber Java 2D Game (package game)
+Kode sumber Java 2D Game
+
+Folder game (package game)
 
 Main.java        titik awal program, membuat jendela
 GamePanel.java   kanvas game: game loop, pemeriksaan koin, dan informasi di layar
@@ -6,5 +8,8 @@ Player.java      data, gerak, dan gambar pemain
 Coin.java        koin yang bisa dikumpulkan
 TileMap.java     data peta, gambar peta, dan pemeriksaan petak padat
 KeyHandler.java  mencatat tombol arah yang sedang ditekan
+
+Folder demo (package demo), tidak dipakai oleh game
+MemoryDemo.java  bukti konsep memori di terminal (Tahap 06)
 
 Penjelasan tiap tahap ada di folder docs.

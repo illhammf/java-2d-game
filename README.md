@@ -3,7 +3,7 @@
 Game 2D sederhana yang dibuat dengan **Java Swing**, tanpa game engine.
 Repository ini adalah bahan belajar mata kuliah **Pemrograman Berorientasi Objek (PBO)**: ternyata Java juga bisa dipakai membuat game.
 
-![Tampilan terbaru](screenshots/tahap-05.png)
+![Tampilan terbaru](screenshots/tahap-06.png)
 
 ## Mulai dari sini
 1. [Persiapan: perangkat yang dibutuhkan](docs/persiapan.md)
@@ -12,6 +12,7 @@ Repository ini adalah bahan belajar mata kuliah **Pemrograman Berorientasi Objek
 4. [Tahap 03: Control Statement](docs/tahap-03.md)
 5. [Tahap 04: Function dan Parameter](docs/tahap-04.md)
 6. [Tahap 05: Encapsulation](docs/tahap-05.md)
+7. [Tahap 06: Memory Management](docs/tahap-06.md)
 
 ## Menjalankan
 ```powershell
@@ -27,7 +28,7 @@ java -cp out game.Main
 | [03](docs/tahap-03.md) | 03 | Control Statement | Sudah | Tersedia |
 | [04](docs/tahap-04.md) | 04 | Function and Parameter | Sudah | Tersedia |
 | [05](docs/tahap-05.md) | 05-06 | Encapsulation | Sudah | Tersedia |
-| 06 | 07 | Memory Management | Sudah | Belum |
+| [06](docs/tahap-06.md) | 07 | Memory Management | Sudah | Tersedia |
 | 07 | 08-09 | Inheritance | Sudah | Belum |
 | 08 | 10 | Polymorphism | Sudah | Belum |
 | 09 | 11 | Exception Handling | Belum | Belum |
