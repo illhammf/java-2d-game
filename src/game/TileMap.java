@@ -6,21 +6,18 @@ import java.awt.Graphics2D;
 // TileMap menyimpan dan menggambar peta yang tersusun dari petak
 public class TileMap {
 
-    // ARRAY 2 DIMENSI [baris][kolom]: 0 = rumput, 1 = jalan, 2 = pohon
-    private final int[][] map = {
-        {2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2},
-        {2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2},
-        {2, 0, 2, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2, 0, 0, 2},
-        {2, 0, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 2, 0, 0, 2},
-        {2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2},
-        {2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2},
-        {2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2},
-        {2, 0, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2},
-        {2, 0, 0, 2, 2, 0, 0, 1, 0, 0, 2, 2, 2, 0, 0, 2},
-        {2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2},
-        {2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2},
-        {2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2}
-    };
+    // Kode petak
+    static final int GRASS = 0;
+    static final int ROAD = 1;
+    static final int TREE = 2;
+
+    // ARRAY 2 DIMENSI [baris][kolom] berisi kode petak
+    private final int[][] map;
+
+    // Sejak Tahap 09 isi peta berasal dari file, dibaca oleh MapLoader
+    public TileMap(int[][] map) {
+        this.map = map;
+    }
 
     // METHOD dengan 2 PARAMETER (col, row) dan NILAI BALIK boolean
     // Menjawab: "apakah petak ini tidak bisa dilewati?"
@@ -29,7 +26,7 @@ public class TileMap {
         if (row < 0 || row >= map.length || col < 0 || col >= map[0].length) {
             return true;
         }
-        return map[row][col] == 2; // hanya pohon (kode 2) yang padat
+        return map[row][col] == TREE; // hanya pohon yang padat
     }
 
     // Menjawab: "apakah kotak (px, py, w, h) menyentuh petak padat?"
@@ -65,11 +62,11 @@ public class TileMap {
                 int y = row * size;
 
                 switch (map[row][col]) {
-                    case 1 -> {                        // jalan
+                    case ROAD -> {
                         g2.setColor(new Color(205, 170, 110));
                         g2.fillRect(x, y, size, size);
                     }
-                    case 2 -> {                        // pohon
+                    case TREE -> {
                         g2.setColor(new Color(110, 75, 45));
                         g2.fillRect(x + size * 5 / 12, y + size / 2, size / 6, size / 2);
                         g2.setColor(new Color(40, 100, 50));

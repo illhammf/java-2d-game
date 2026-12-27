@@ -5,6 +5,7 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.io.IOException;
 import javax.swing.JPanel;
 
 // GamePanel adalah kanvas game. "implements Runnable" = punya method run() untuk thread
@@ -16,46 +17,100 @@ public class GamePanel extends JPanel implements Runnable {
     static final int WIDTH_PX = TILE_SIZE * COLUMNS;  // 768
     static final int HEIGHT_PX = TILE_SIZE * ROWS;    // 576
     static final int FPS = 60;
+    private static final int PATROL_SPEED = 2; // pergeseran musuh per frame
 
     private final Player player;
-    private final TileMap tileMap = new TileMap();
+    private final TileMap tileMap;
     private final KeyHandler keys = new KeyHandler();
     private Thread gameThread;
 
     // POLYMORPHISM: satu array bertipe class induk bisa menampung semua object turunannya.
     // Isinya REFERENCE ke object di heap; kotaknya menjadi null setelah koin diambil (Tahap 06)
     private final Entity[] entities;
-    private int totalCoins; // bertambah setiap kali createCoin dipanggil
+    private final int totalCoins;
+    private String mapError; // null = peta berhasil dimuat
 
-    public GamePanel() {
+    public GamePanel(String mapPath) {
         setPreferredSize(new Dimension(WIDTH_PX, HEIGHT_PX));
         setBackground(new Color(99, 155, 86));
         setFocusable(true);
         addKeyListener(keys);
 
-        int startX = (WIDTH_PX - TILE_SIZE) / 2;
-        int startY = (HEIGHT_PX - TILE_SIZE) / 2;
-        player = new Player("Ilham Firmansyah", startX, startY, TILE_SIZE, keys);
+        MapData data = loadMap(mapPath);
+        tileMap = new TileMap(data.getTiles());
+        player = createPlayer(data.getPlayer());
+
+        // Ukuran array harus dihitung dari jumlah tiap jenis, ditambah 1 untuk pemain
+        EntitySpawn[] coins = data.getCoins();
+        EntitySpawn[] enemies = data.getEnemies();
+        totalCoins = coins.length;
+        entities = new Entity[coins.length + enemies.length + 1];
 
         // URUTAN ARRAY = URUTAN GAMBAR: yang digambar belakangan menutupi yang sebelumnya.
-        // Karena itu pemain ditaruh TERAKHIR, supaya selalu tampil paling atas
-        entities = new Entity[] {
-            // koin, argumen = (kolom, baris)
-            createCoin(6, 1), createCoin(9, 2), createCoin(13, 1), createCoin(2, 6),
-            createCoin(12, 6), createCoin(5, 9), createCoin(9, 9), createCoin(13, 10),
-            // musuh, argumen = (kolom, baris, geser x per frame, geser y per frame)
-            new Enemy(3, 3, 2, 0),    // horizontal, di antara dua pohon baris 3
-            new Enemy(14, 1, 0, 2),   // vertikal, di sisi kanan peta
-            new Enemy(13, 7, -2, 0),  // horizontal, mulai bergerak ke kiri
-            new ChaserEnemy(1, 9, 0, -2, player), // vertikal di sisi kiri, mengejar bila pemain dekat
-            player
-        };
+        // Karena itu urutannya koin, musuh, lalu pemain di elemen TERAKHIR
+        int next = 0; // nomor kotak berikutnya, harus dinaikkan sendiri (lebih mudah di Tahap 10)
+        for (EntitySpawn spawn : coins) {
+            entities[next] = new Coin(spawn.getCol(), spawn.getRow());
+            next++;
+        }
+        for (EntitySpawn spawn : enemies) {
+            entities[next] = createEnemy(spawn);
+            next++;
+        }
+        entities[next] = player;
     }
 
-    // Membuat koin sekaligus menghitungnya, sehingga total koin selalu cocok dengan isi array
-    private Coin createCoin(int col, int row) {
-        totalCoins++;
-        return new Coin(col, row);
+    // Memuat peta dari file. Jika gagal, game TETAP berjalan dengan peta cadangan.
+    // TRY berisi kode yang mungkin gagal, CATCH berisi tindakan untuk tiap jenis kegagalan.
+    // Begitu ada exception, sisa blok try dilewati dan Java mencari catch pertama yang cocok.
+    //
+    // Catch disusun dari yang KHUSUS ke yang UMUM. Kedua exception ini tidak saling mewarisi,
+    // tetapi "catch (Exception e)" di urutan pertama akan menelan keduanya, dan compiler menolaknya
+    private MapData loadMap(String path) {
+        try {
+            return MapLoader.load(path);
+        } catch (MapFormatException e) {      // file ada, isinya salah
+            mapError = e.getMessage();
+        } catch (IOException e) {             // file tidak ada atau tidak bisa dibaca
+            mapError = "File " + path + " tidak bisa dibaca";
+        }
+
+        // Hanya sampai di sini jika salah satu catch dijalankan.
+        // System.err = jalur keluaran khusus pesan kesalahan
+        System.err.println("Peta gagal dimuat: " + mapError + ". Memakai peta cadangan.");
+        return MapLoader.loadFallback();
+    }
+
+    // P menandai petak pijakan. Pemain muncul setengah petak ke kiri-atas, sehingga pada map01
+    // posisinya sama dengan tahap sebelumnya: (360, 264)
+    private Player createPlayer(EntitySpawn spawn) {
+        int startX = spawn.getCol() * TILE_SIZE;
+        int startY = spawn.getRow() * TILE_SIZE - TILE_SIZE / 2;
+        if (!tileMap.isSolid(spawn.getCol() - 1, spawn.getRow())) {
+            startX -= TILE_SIZE / 2; // hanya jika petak kirinya bebas, supaya kaki tidak terjepit pohon
+        }
+        return new Player("Ilham Firmansyah", startX, startY, TILE_SIZE, keys);
+    }
+
+    // File peta tidak menyimpan arah, jadi dipakai aturan: musuh mulai bergerak ke arah TENGAH peta.
+    // Contoh: musuh horizontal di sisi kanan mulai ke kiri, musuh vertikal di atas mulai ke bawah
+    private Enemy createEnemy(EntitySpawn spawn) {
+        int col = spawn.getCol();
+        int row = spawn.getRow();
+        int dx = PATROL_SPEED;
+        int dy = PATROL_SPEED;
+        if (col >= COLUMNS / 2) {
+            dx = -PATROL_SPEED;
+        }
+        if (row >= ROWS / 2) {
+            dy = -PATROL_SPEED;
+        }
+
+        return switch (spawn.getSymbol()) {
+            case MapLoader.CHASER -> new ChaserEnemy(col, row, 0, dy, player);
+            case MapLoader.ENEMY_VERTICAL -> new Enemy(col, row, 0, dy);
+            default -> new Enemy(col, row, dx, 0); // simbol E; simbol lain sudah ditolak MapLoader
+        };
     }
 
     public void startGame() {
@@ -73,10 +128,13 @@ public class GamePanel extends JPanel implements Runnable {
             removeEntities(); // kosongkan kotak milik entity yang sudah selesai
             repaint();
 
+            // Thread.sleep dideklarasikan "throws InterruptedException", sebuah CHECKED exception:
+            // tidur bisa dihentikan lebih awal jika ada yang memanggil interrupt() pada thread ini.
+            // Kita menangkapnya di sini karena run() milik Runnable tidak boleh menulis "throws"
             try {
                 Thread.sleep(1000 / FPS);
             } catch (InterruptedException e) {
-                return;
+                return; // interrupt = permintaan berhenti: keluar dari run(), sehingga thread game selesai
             }
         }
     }
@@ -135,6 +193,19 @@ public class GamePanel extends JPanel implements Runnable {
             }
         }
         drawHud(g2);
+        if (mapError != null) {
+            drawMapError(g2);
+        }
+    }
+
+    // Memberi tahu pemain di bagian bawah layar bahwa peta yang tampil adalah peta cadangan
+    private void drawMapError(Graphics2D g2) {
+        g2.setColor(new Color(110, 20, 20, 220));
+        g2.fillRect(0, HEIGHT_PX - 44, WIDTH_PX, 44);
+        g2.setColor(Color.WHITE);
+        g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
+        g2.drawString("Peta gagal dimuat: " + mapError + ".", 16, HEIGHT_PX - 26);
+        g2.drawString("Memakai peta cadangan.", 16, HEIGHT_PX - 8);
     }
 
     // HUD = informasi di layar. Data dibaca lewat GETTER, bukan akses atribut langsung

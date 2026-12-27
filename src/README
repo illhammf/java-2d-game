@@ -9,10 +9,15 @@ Player.java      pemain: nama, skor, energi, jeda kebal (turunan Entity)
 Coin.java        koin yang bisa dikumpulkan (turunan Entity)
 Enemy.java       musuh yang berpatroli (turunan Entity)
 ChaserEnemy.java musuh yang mengejar pemain (turunan Enemy)
+MapLoader.java   membaca dan memeriksa file peta
+MapData.java     hasil membaca peta: petak dan posisi entity
+EntitySpawn.java simbol dan posisi satu entity di file peta
+MapFormatException.java  kesalahan isi file peta, dengan nomor baris
 TileMap.java     data peta, gambar peta, dan pemeriksaan petak padat
 KeyHandler.java  mencatat tombol arah yang sedang ditekan
 
 Folder demo (package demo), tidak dipakai oleh game
 MemoryDemo.java  bukti konsep memori di terminal (Tahap 06)
+ExceptionDemo.java  contoh exception di terminal (Tahap 09)
 
 Penjelasan tiap tahap ada di folder docs.
