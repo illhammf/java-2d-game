@@ -27,6 +27,10 @@ public class TileMap {
         this.map = map;
     }
 
+    // Ukuran peta dalam petak. Sejak Tahap 13 setiap peta boleh punya ukuran sendiri
+    public int getColumns() { return map[0].length; }
+    public int getRows() { return map.length; }
+
     // METHOD dengan 2 PARAMETER (col, row) dan NILAI BALIK boolean
     // Menjawab: "apakah petak ini tidak bisa dilewati?"
     public boolean isSolid(int col, int row) {
@@ -79,7 +83,7 @@ public class TileMap {
                 int x = col * size; // nomor kolom diubah menjadi piksel
                 int y = row * size;
                 if (!g2.hitClip(x, y, size, size)) {
-                    continue; // petak di luar layar tidak perlu digambar (terjadi pada peta lebar di menu)
+                    continue; // petak di luar layar tidak perlu digambar
                 }
                 if (map[row][col] == WATER) {
                     drawWaves(g2, col, row, x, y);
@@ -97,7 +101,9 @@ public class TileMap {
     private void drawGround(Graphics2D g2, int size) {
         int width = map[0].length * size;
         int height = map.length * size;
-        double scale = g2.getTransform().getScaleX();
+        // Untuk pratinjau yang diperkecil, gambarnya tetap dibuat pada ukuran asli (skala 1). Petak yang digambar
+        // langsung dalam ukuran pecahan, misalnya 17,8 piksel, meninggalkan garis tipis di antaranya
+        double scale = Math.max(1, g2.getTransform().getScaleX());
         if (ground == null || groundScale != scale) {
             ground = createGround(size, (int) Math.ceil(width * scale), (int) Math.ceil(height * scale), scale);
             groundScale = scale;

@@ -2,9 +2,13 @@ package game;
 
 import java.awt.Point;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Queue;
+import java.util.Set;
 
 // PathFinder mencari jalan terpendek antarpetak dengan BFS (Breadth-First Search).
 //
@@ -50,5 +54,28 @@ public class PathFinder {
             }
         }
         return null;
+    }
+
+    // Semua petak yang bisa didatangi dari start, termasuk start sendiri. Caranya sama seperti di atas:
+    // air dituang di start, lalu dibiarkan merembes sampai tidak ada lagi petak baru
+    public static List<Point> findReachable(TileMap map, Point start) {
+        List<Point> result = new ArrayList<>();
+        Queue<Point> queue = new ArrayDeque<>();
+        Set<Point> visited = new HashSet<>();
+        queue.add(start);
+        visited.add(start);
+
+        while (!queue.isEmpty()) {
+            Point current = queue.poll();
+            result.add(current);
+            for (int[] direction : DIRECTIONS) {
+                Point neighbor = new Point(current.x + direction[0], current.y + direction[1]);
+                // add milik Set mengembalikan false jika petaknya sudah pernah dicatat
+                if (!map.isSolid(neighbor.x, neighbor.y) && visited.add(neighbor)) {
+                    queue.add(neighbor);
+                }
+            }
+        }
+        return result;
     }
 }

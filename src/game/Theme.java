@@ -14,6 +14,7 @@ public class Theme {
     static final Color BUTTON = new Color(72, 112, 84);
     static final Color BUTTON_MAIN = new Color(226, 132, 38); // jingga, untuk tombol yang paling utama
     static final Color TEXT = Color.WHITE;
+    static final Color DIM = new Color(135, 160, 142);    // teks redup, untuk yang sedang tidak bisa dipakai
     static final Color COIN = new Color(255, 215, 60);    // kuning koin, untuk judul
     static final Color HEART = new Color(232, 58, 72);    // merah hati
     static final Color EMPTY = new Color(78, 98, 82);     // hati yang kosong
