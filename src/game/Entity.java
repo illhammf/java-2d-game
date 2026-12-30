@@ -1,7 +1,10 @@
 package game;
 
+import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.util.ArrayList;
+import java.util.List;
 
 // Entity: CLASS INDUK (superclass) untuk semua benda di dalam peta.
 // Isinya hanya bagian yang SAMA pada Player, Coin, dan Enemy, supaya tidak ditulis berulang.
@@ -22,6 +25,9 @@ public abstract class Entity {
     private final int hitW;
     private final int hitH;
 
+    private int frame; // nomor frame untuk ANIMASI, bertambah satu di setiap frame
+    private final List<Entity> newEffects = new ArrayList<>(); // efek yang menunggu diambil GamePanel
+
     // PROTECTED: bisa dipakai oleh class turunan (dan class lain di package game).
     // Constructor ini tidak perlu public, karena hanya dipanggil turunan lewat super(...)
     protected Entity(int x, int y, int size, int hitX, int hitY, int hitW, int hitH) {
@@ -32,6 +38,7 @@ public abstract class Entity {
         this.hitY = hitY;
         this.hitW = hitW;
         this.hitH = hitH;
+        frame = (x + y * 3) / 8; // nilai awal berbeda menurut posisi, supaya koin tidak berputar serempak
     }
 
     // ---- Diwariskan: turunan langsung memiliki semua method ini ----
@@ -56,6 +63,40 @@ public abstract class Entity {
         return true;
     }
 
+    // ---- ANIMASI: gambar berubah sedikit demi sedikit mengikuti nomor frame ----
+    void nextFrame() {
+        frame++;
+    }
+
+    protected int getFrame() { return frame; }
+
+    // Bilangan yang naik turun dengan halus antara 1 dan -1. Satu putaran selesai dalam period frame.
+    // Hampir semua animasi di game ini memakai method ini: koin berputar, musuh kembang kempis, sayap mengepak
+    protected double wave(int period) {
+        return Math.cos(2 * Math.PI * frame / period);
+    }
+
+    protected void drawShadow(Graphics2D g2, int width) {
+        g2.setColor(new Color(0, 0, 0, 50));
+        g2.fillOval(x + (size - width) / 2, y + size - 9, width, 9);
+    }
+
+    // ---- EFEK: tulisan dan percikan yang muncul karena entity ini ----
+    // Entity tidak mengenal GamePanel, jadi ia hanya MENITIPKAN efeknya di sini
+    protected void addEffect(Entity effect) {
+        newEffects.add(effect);
+    }
+
+    // Dipanggil GamePanel di setiap frame: menyerahkan titipan, lalu mengosongkannya
+    List<Entity> takeEffects() {
+        if (newEffects.isEmpty()) {
+            return List.of(); // daftar kosong
+        }
+        List<Entity> taken = new ArrayList<>(newEffects); // salinan, karena yang asli dikosongkan
+        newEffects.clear();
+        return taken;
+    }
+
     // ---- Perilaku BAWAAN: turunan boleh menimpanya (OVERRIDING) bila butuh perilaku lain ----
     // Bukan abstract, jadi turunan yang tidak membutuhkannya tidak wajib menulis apa pun.
     //
@@ -70,7 +111,7 @@ public abstract class Entity {
     public void onTouch(Player player) {
     }
 
-    // true = entity sudah selesai dipakai dan boleh dihapus dari array. Bawaan: tidak pernah
+    // true = entity sudah selesai dipakai dan boleh dihapus dari daftar. Bawaan: tidak pernah
     public boolean isRemoved() {
         return false;
     }

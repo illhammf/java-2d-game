@@ -22,6 +22,9 @@ public class Player extends Entity {
     private boolean alive = true;
     private int score;               // nilai awal int = 0
     private final KeyHandler keys;   // tombol yang mengendalikan pemain ini
+    private boolean walking;         // hanya untuk gambar: kaki digerakkan atau diam
+    private int lookX;               // hanya untuk gambar: arah pandang, -1, 0, atau 1
+    private int lookY = 1;
     private int immuneFrames;        // sisa frame kebal setelah terkena musuh, 0 = tidak kebal
 
     // INVENTORY: MAP menyimpan pasangan KUNCI -> NILAI, misalnya "Koin" -> 5.
@@ -37,6 +40,8 @@ public class Player extends Entity {
     private static final int DEFAULT_DAMAGE = 10; // energi yang berkurang pada takeDamage()
     private static final double POTION_ENERGY = 30; // energi yang dipulihkan satu ramuan
     private static final int BLINK_FRAMES = 10; // tampil 10 frame, hilang 10 frame, berulang
+    private static final Color SKIN = new Color(241, 194, 160);
+    private static final Color SHIRT = new Color(46, 88, 220);
     private static final int HIT_X = 8;
     private static final int HIT_Y = 24;
     private static final int HIT_W = 32;
@@ -112,6 +117,8 @@ public class Player extends Entity {
             coin.collect();
             addScore(coin.getValue());
             addEnergy(10);
+            addEffect(new FloatingText("+" + coin.getValue(), coin.getX(), coin.getY(), Theme.COIN));
+            addEffect(new Sparkle(coin.getX(), coin.getY(), Theme.COIN));
             addItem(ITEM_COIN); // jumlah koin hanya dicatat di inventory, tidak ada data ganda
         }
     }
@@ -141,6 +148,8 @@ public class Player extends Entity {
         }
         inventory.put(item, getItemCount(item) - 1); // put pada kunci yang sudah ada = mengganti nilainya
         addEnergy(POTION_ENERGY);
+        addEffect(new FloatingText("Segar!", getX(), getY(), new Color(215, 160, 245)));
+        addEffect(new Sparkle(getX(), getY(), new Color(215, 160, 245)));
         return true;
     }
 
@@ -157,6 +166,7 @@ public class Player extends Entity {
             return;
         }
         addEnergy(-amount);
+        addEffect(new FloatingText("Aduh!", getX(), getY(), Theme.ERROR));
         if (alive) {
             immuneFrames = IMMUNE_TIME;
         }
@@ -191,6 +201,11 @@ public class Player extends Entity {
             dx = speed;
         }
 
+        walking = dx != 0 || dy != 0;
+        if (walking) { // saat berhenti, arah pandang terakhir dipertahankan
+            lookX = Integer.signum(dx);
+            lookY = Integer.signum(dy);
+        }
         move(dx, dy, map);
     }
 
@@ -214,27 +229,74 @@ public class Player extends Entity {
         if (immuneFrames / BLINK_FRAMES % 2 == 1) {
             return;
         }
+        drawShadow(g2, 32);
         int x = getX();
         int y = getY();
-        int u = getSize() / 12;
 
-        g2.setColor(new Color(241, 194, 160));
-        g2.fillRect(x + 2 * u, y, 8 * u, 6 * u);
+        // Melangkah: setiap 7 frame kaki kiri dan kanan bergantian terangkat, badan ikut naik 2 piksel.
+        // Diam: badan naik turun 1 piksel, seperti bernapas
+        int leftLift = 0;
+        int rightLift = 0;
+        if (walking) {
+            if (getFrame() / 7 % 2 == 0) {
+                leftLift = 5;
+            } else {
+                rightLift = 5;
+            }
+            y -= getFrame() / 7 % 2 * 2;
+        } else {
+            y += (int) Math.round(wave(80));
+        }
 
-        g2.setColor(new Color(46, 88, 220));
-        g2.fillRect(x + 2 * u, y, 8 * u, 2 * u);
-        g2.fillRect(x, y + 6 * u, 12 * u, 4 * u);
+        g2.setColor(new Color(45, 40, 60));
+        g2.fillRoundRect(x + 12, getY() + 39 - leftLift, 10, 8, 5, 5);  // kaki kiri
+        g2.fillRoundRect(x + 26, getY() + 39 - rightLift, 10, 8, 5, 5); // kaki kanan
 
-        g2.setColor(Color.BLACK);
-        g2.fillRect(x + 4 * u, y + 3 * u, u, u);
-        g2.fillRect(x + 7 * u, y + 3 * u, u, u);
-        g2.fillRect(x + 2 * u, y + 10 * u, 3 * u, 2 * u);
-        g2.fillRect(x + 7 * u, y + 10 * u, 3 * u, 2 * u);
+        g2.setColor(SKIN);
+        g2.fillOval(x + 1, y + 30 - rightLift, 9, 9);  // tangan berayun berlawanan dengan kaki
+        g2.fillOval(x + 38, y + 30 - leftLift, 9, 9);
+        g2.setColor(SHIRT);
+        g2.fillRoundRect(x + 4, y + 23, 40, 13, 12, 12); // lengan baju
+        g2.fillRoundRect(x + 9, y + 23, 30, 18, 10, 10); // badan
+        g2.setColor(Theme.COIN);
+        g2.fillOval(x + 22, y + 30, 4, 4);               // kancing
+
+        g2.setColor(SKIN);
+        g2.fillRoundRect(x + 8, y + 2, 32, 24, 16, 16);  // kepala
+        if (lookY < 0) {
+            g2.setColor(new Color(95, 62, 42));          // menghadap atas: yang terlihat hanya rambut
+            g2.fillRoundRect(x + 8, y + 6, 32, 16, 12, 12);
+        } else {
+            drawFace(g2, x + lookX * 4, y);
+        }
+        g2.setColor(SHIRT);
+        g2.fillRoundRect(x + 7, y - 2, 34, 11, 10, 10);  // topi
+        g2.setColor(new Color(32, 64, 170));
+        g2.fillRoundRect(x + 13 + lookX * 8, y + 6, 22, 4, 4, 4); // lidah topi mengikuti arah pandang
 
         if (SHOW_HITBOX) {
             Rectangle h = getHitbox();
             g2.setColor(Color.RED);
             g2.drawRect(h.x, h.y, h.width, h.height);
+        }
+    }
+
+    private void drawFace(Graphics2D g2, int x, int y) {
+        g2.setColor(new Color(240, 150, 140));
+        g2.fillOval(x + 12, y + 18, 6, 4); // pipi
+        g2.fillOval(x + 30, y + 18, 6, 4);
+        g2.setColor(Color.BLACK);
+        if (immuneFrames > 0) {
+            g2.fillOval(x + 21, y + 19, 6, 6);           // mulut terbuka karena kaget
+        } else {
+            g2.drawArc(x + 20, y + 16, 8, 6, 180, 180);  // tersenyum
+        }
+        if (getFrame() % 170 >= 162) { // berkedip
+            g2.fillRect(x + 15, y + 14, 6, 2);
+            g2.fillRect(x + 27, y + 14, 6, 2);
+        } else {
+            g2.fillOval(x + 16, y + 11, 5, 7);
+            g2.fillOval(x + 27, y + 11, 5, 7);
         }
     }
 }

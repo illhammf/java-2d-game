@@ -30,7 +30,9 @@ public class Potion extends Entity {
 
     @Override
     public void draw(Graphics2D g2) {
+        drawShadow(g2, 22);
         Rectangle b = getHitbox();
+        b.y += (int) (2 * wave(70)); // melayang naik turun. b hanya salinan, jadi hitbox aslinya tidak berubah
         g2.setColor(new Color(130, 85, 45));
         g2.fillRect(b.x + 9, b.y - 2, 6, 4);     // sumbat
         g2.setColor(new Color(225, 235, 245));
@@ -40,5 +42,10 @@ public class Potion extends Entity {
         g2.fillOval(b.x + 3, b.y + 9, 18, 14);   // isi ramuan
         g2.setColor(new Color(215, 160, 245));
         g2.fillOval(b.x + 7, b.y + 11, 5, 4);    // kilap
+
+        // gelembung naik di dalam botol, lalu mulai lagi dari bawah
+        int rise = getFrame() / 5 % 9;
+        g2.setColor(new Color(235, 205, 255));
+        g2.fillOval(b.x + 13, b.y + 19 - rise, 4, 4);
     }
 }

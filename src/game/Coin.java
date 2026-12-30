@@ -13,6 +13,7 @@ public class Coin extends Entity {
     // STATIC: milik class, jadi hanya ada SATU salinan untuk semua koin.
     // Satu object gambar di heap, dipakai bersama oleh delapan object Coin.
     // Tanpa static, setiap koin akan membuat dan menyimpan gambarnya sendiri.
+    private static final int IMAGE_SIZE = 26; // badan koin 24 piksel ditambah garis tepi di tiap sisi
     private static final BufferedImage IMAGE = createImage();
 
     // TANPA static: setiap object Coin punya salinannya sendiri di heap
@@ -55,7 +56,7 @@ public class Coin extends Entity {
         player.collect(this);
     }
 
-    // Koin yang sudah diambil boleh dihapus dari array
+    // Koin yang sudah diambil boleh dihapus dari daftar
     @Override
     public boolean isRemoved() {
         return collected;
@@ -64,14 +65,18 @@ public class Coin extends Entity {
     // Menggambar koin ke dalam BufferedImage (gambar yang disimpan di memori).
     // Dipanggil SEKALI saja, yaitu saat class Coin pertama kali dipakai
     private static BufferedImage createImage() {
-        // 26 x 26 = badan koin 24 piksel ditambah garis tepi 1 piksel di tiap sisi
+        // Gambarnya dua kali lebih besar dari ukuran tampil (26 x 26), supaya tetap tajam saat layar diperbesar.
         // ARGB = warna yang mendukung transparan, supaya sudut gambar tidak berwarna
-        BufferedImage image = new BufferedImage(26, 26, BufferedImage.TYPE_INT_ARGB);
+        BufferedImage image = new BufferedImage(IMAGE_SIZE * 2, IMAGE_SIZE * 2, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g2 = image.createGraphics(); // "kuas" untuk melukis ke dalam gambar
+        Theme.smooth(g2);
+        g2.scale(2, 2); // setelah ini koordinat tetap ditulis dalam ukuran 26 x 26
         g2.setColor(new Color(150, 110, 0));
         g2.fillOval(0, 0, 26, 26);              // garis tepi
         g2.setColor(new Color(255, 205, 40));
         g2.fillOval(1, 1, 24, 24);              // badan koin
+        g2.setColor(new Color(225, 165, 20));
+        g2.drawOval(5, 5, 15, 15);              // lingkaran di dalam koin
         g2.setColor(new Color(255, 240, 150));
         g2.fillOval(6, 5, 8, 8);                // kilap
         g2.dispose();                           // kuas selesai dipakai
@@ -85,6 +90,11 @@ public class Coin extends Entity {
             return; // koin yang sudah diambil tidak digambar
         }
         Rectangle b = getHitbox(); // method warisan dari Entity
-        g2.drawImage(IMAGE, b.x - 1, b.y - 1, null); // semua koin memakai gambar yang sama
+        drawShadow(g2, 20);
+
+        // Berputar: gambar yang sama hanya diubah LEBARNYA, dari penuh, menipis, lalu penuh lagi
+        int width = Math.max(4, (int) (IMAGE_SIZE * Math.abs(wave(120))));
+        int y = b.y - 1 + (int) (2 * wave(60)); // sekaligus naik turun sedikit
+        g2.drawImage(IMAGE, b.x + b.width / 2 - width / 2, y, width, IMAGE_SIZE, null);
     }
 }

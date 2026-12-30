@@ -49,25 +49,58 @@ public class Enemy extends Entity {
         player.takeDamage(); // versi tanpa parameter = damage standar
     }
 
+    // Urutan menggambar SAMA untuk semua musuh: bayangan, posisi, gepeng atau memanjang, lalu badan.
+    // Turunan tidak menulis ulang draw, cukup menimpa bagian yang berbeda: getLift, getSquash, drawBody.
+    // Pola ini disebut TEMPLATE METHOD: kerangkanya di induk, isinya di turunan
     @Override
     public void draw(Graphics2D g2) {
-        int x = getX(); // atribut x milik Entity bersifat private, jadi dibaca lewat getter
-        int y = getY();
+        drawShadow(g2, 34);
+        Graphics2D local = (Graphics2D) g2.create(); // salinan, supaya pergeseran di sini tidak terbawa keluar
+        double squash = getSquash();
+        // translate memindahkan titik (0, 0) ke kaki musuh, scale mengubah ukuran dari titik itu.
+        // Setelah translate kedua, drawBody cukup memakai koordinat 0 sampai 48 di dalam petaknya
+        local.translate(getX() + 24, getY() + 44 - getLift());
+        local.scale(1 + squash, 1 - squash);
+        local.translate(-24, -44);
+        drawBody(local);
+        local.dispose();
+    }
 
+    // Tinggi dari tanah dalam piksel. Hanya memengaruhi gambar, hitbox tetap di tanah
+    protected int getLift() {
+        return 0;
+    }
+
+    // Positif = gepeng, negatif = memanjang
+    protected double getSquash() {
+        return 0.05 * wave(40);
+    }
+
+    protected void drawBody(Graphics2D g2) {
         g2.setColor(new Color(120, 25, 40));
-        g2.fillOval(x + 4, y + 4, 40, 40);  // garis tepi
-        g2.setColor(new Color(205, 55, 70));
-        g2.fillOval(x + 6, y + 6, 36, 36);  // badan
-
-        g2.setColor(Color.WHITE);
-        g2.fillRect(x + 13, y + 17, 8, 9);  // mata kiri
-        g2.fillRect(x + 27, y + 17, 8, 9);  // mata kanan
-
-        // pupil bergeser 2 piksel ke arah pandang
+        g2.fillOval(4, 4, 40, 40);  // garis tepi
+        g2.setColor(new Color(214, 62, 76));
+        g2.fillOval(6, 6, 36, 36);  // badan
+        g2.setColor(new Color(240, 125, 130));
+        g2.fillOval(12, 9, 11, 6);  // kilap
+        drawEyes(g2, 17);
         g2.setColor(Color.BLACK);
-        g2.fillRect(x + 15 + lookX * 2, y + 19 + lookY * 2, 4, 5);
-        g2.fillRect(x + 29 + lookX * 2, y + 19 + lookY * 2, 4, 5);
+        g2.fillRoundRect(17, 33, 14, 3, 3, 3); // mulut
+    }
 
-        g2.fillRect(x + 17, y + 33, 14, 3); // mulut
+    // Mata berkedip sebentar setiap 150 frame. y = letak bagian atas mata
+    protected void drawEyes(Graphics2D g2, int y) {
+        if (getFrame() % 150 >= 142) {
+            g2.setColor(Color.BLACK);
+            g2.fillRect(13, y + 5, 9, 2);
+            g2.fillRect(27, y + 5, 9, 2);
+            return;
+        }
+        g2.setColor(Color.WHITE);
+        g2.fillOval(12, y, 10, 11);  // mata kiri
+        g2.fillOval(26, y, 10, 11);  // mata kanan
+        g2.setColor(Color.BLACK);    // pupil bergeser ke arah pandang
+        g2.fillOval(15 + lookX * 2, y + 3 + lookY * 2, 5, 5);
+        g2.fillOval(29 + lookX * 2, y + 3 + lookY * 2, 5, 5);
     }
 }

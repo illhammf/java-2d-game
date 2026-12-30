@@ -18,6 +18,9 @@ public class ChaserEnemy extends Enemy {
     // true = memutari pohon dengan BFS. false = mendekat lurus seperti Tahap 08 dan 09
     private static final boolean USE_PATHFINDING = true;
 
+    private static final int ALERT_TIME = 40; // lama tanda seru tampil, dalam frame
+
+    private int chaseFrames; // sudah berapa frame mengejar, 0 = tidak mengejar. Hanya untuk gambar
     private final Player target; // reference ke pemain yang dikejar, bukan salinannya
 
     // dx dan dy adalah arah patroli saat pemain jauh, sama seperti Enemy
@@ -36,6 +39,7 @@ public class ChaserEnemy extends Enemy {
         boolean near = Math.hypot(distanceX, distanceY) < CHASE_RANGE;
 
         if (near && target.isAlive()) {
+            chaseFrames++;
             Point next = null;
             if (USE_PATHFINDING) {
                 next = PathFinder.findNextTile(map, tileOf(this), tileOf(target), MAX_STEPS);
@@ -48,6 +52,7 @@ public class ChaserEnemy extends Enemy {
             }
             lookAt(distanceX, distanceY); // mata selalu ke arah pemain
         } else {
+            chaseFrames = 0;
             super.update(map); // SUPER.method(): pakai versi Enemy, yaitu berpatroli
         }
     }
@@ -71,21 +76,35 @@ public class ChaserEnemy extends Enemy {
         return Math.max(-CHASE_SPEED, Math.min(CHASE_SPEED, distance));
     }
 
-    // OVERRIDING: gambar Enemy dipakai lagi lewat super.draw, lalu ditambah tanduk dan alis
+    // OVERRIDING: badan Enemy dipakai lagi lewat super.drawBody, lalu ditambah tanduk dan alis
     @Override
-    public void draw(Graphics2D g2) {
-        super.draw(g2);
-        int x = getX();
-        int y = getY();
-
+    protected void drawBody(Graphics2D g2) {
         g2.setColor(new Color(255, 170, 40));
-        g2.fillRect(x + 8, y, 6, 10);        // tanduk kiri
-        g2.fillRect(x + 34, y, 6, 10);       // tanduk kanan
+        int[] leftHorn = {8, 6, 18};
+        int[] rightHorn = {40, 42, 30};
+        int[] hornY = {13, -2, 7};
+        g2.fillPolygon(leftHorn, hornY, 3);
+        g2.fillPolygon(rightHorn, hornY, 3);
+        super.drawBody(g2);
 
         g2.setColor(Color.BLACK);
-        g2.fillRect(x + 11, y + 13, 6, 3);   // alis kiri, bagian luar
-        g2.fillRect(x + 16, y + 15, 6, 3);   // alis kiri, bagian dalam
-        g2.fillRect(x + 31, y + 13, 6, 3);   // alis kanan, bagian luar
-        g2.fillRect(x + 26, y + 15, 6, 3);   // alis kanan, bagian dalam
+        int[] browY = {13, 18, 21, 16};
+        g2.fillPolygon(new int[]{10, 22, 22, 10}, browY, 4); // alis miring = marah
+        g2.fillPolygon(new int[]{38, 26, 26, 38}, browY, 4);
+
+        if (chaseFrames > 0 && chaseFrames < ALERT_TIME) { // tanda seru saat baru melihat pemain
+            g2.setColor(Theme.COIN);
+            g2.fillRoundRect(22, -20, 5, 11, 4, 4);
+            g2.fillOval(22, -7, 5, 5);
+        }
+    }
+
+    // Kembang kempis lebih cepat saat mengejar
+    @Override
+    protected double getSquash() {
+        if (chaseFrames > 0) {
+            return 0.09 * wave(20);
+        }
+        return super.getSquash();
     }
 }
