@@ -28,15 +28,17 @@ public class GameScreen extends JPanel {
     private final HudPanel hudPanel;
     private final OverlayPanel overlay;
     private final Timer hudTimer;
+    private final boolean hasNext; // masih ada peta setelah ini
 
-    public GameScreen(String mapPath, ActionListener onRestart, ActionListener onMenu) {
+    public GameScreen(String mapPath, ActionListener onNext, ActionListener onRestart, ActionListener onMenu) {
         super(new BorderLayout());
         gamePanel = new GamePanel(mapPath);
         hudPanel = new HudPanel(gamePanel);
+        hasNext = MapList.getNext(mapPath) != null;
 
         // Komponen di dalam komponen: overlay dipasang DI DALAM kanvas. Swing menggambar induk dulu,
         // baru anaknya, sehingga overlay selalu tampil di atas gambar game
-        overlay = new OverlayPanel(e -> gamePanel.resumeGame(), onRestart, onMenu);
+        overlay = new OverlayPanel(onNext, e -> gamePanel.resumeGame(), onRestart, onMenu);
         gamePanel.add(overlay, BorderLayout.CENTER);
         gamePanel.setOnStateChanged(() -> showState());
 
@@ -54,7 +56,7 @@ public class GameScreen extends JPanel {
 
     // Baris pertama: peta yang dipakai atau pesan kesalahannya (Tahap 09). Baris kedua: petunjuk tombol
     private JPanel createStatusBar(String mapPath) {
-        JLabel mapLabel = createStatusLabel("Peta: " + mapPath, Theme.TEXT);
+        JLabel mapLabel = createStatusLabel("Peta: " + MapList.getName(mapPath), Theme.TEXT);
         if (gamePanel.getMapError() != null) {
             mapLabel = createStatusLabel("Peta gagal dimuat: " + gamePanel.getMapError()
                     + ". Memakai peta cadangan.", Theme.ERROR);
@@ -87,6 +89,7 @@ public class GameScreen extends JPanel {
     // di belakang layar, dan karena masih menunjuk object ini, garbage collector tidak bisa membuangnya
     public void stop() {
         hudTimer.stop();
+        overlay.stopAnimation();
         gamePanel.stopGame();
     }
 
@@ -95,7 +98,7 @@ public class GameScreen extends JPanel {
         Player player = gamePanel.getPlayer();
         hudPanel.refresh(); // supaya HUD dan overlay menampilkan angka yang sama
         overlay.showState(gamePanel.getState(), player.getScore(),
-                player.getItemCount(Player.ITEM_COIN), gamePanel.getTotalCoins());
+                player.getItemCount(Player.ITEM_COIN), gamePanel.getTotalCoins(), hasNext);
         gamePanel.requestFocusInWindow();
     }
 }

@@ -27,16 +27,27 @@ public class ScreenManager extends JPanel {
     public void showMenu() {
         closeGame();
         cards.show(this, MENU);
+        menuPanel.startAnimation();
         // DEFAULT BUTTON: tombol yang ditekan saat pemain menekan Enter
         getRootPane().setDefaultButton(menuPanel.getStartButton());
         menuPanel.getStartButton().requestFocusInWindow();
     }
 
-    // Dipakai oleh "Mulai" dan "Main Lagi". Permainan baru = object baru, sehingga skor, energi, inventory,
+    // Tombol "Peta Berikutnya" hanya tampil jika peta berikutnya ada, tetapi null tetap diperiksa
+    private void startNext(String mapPath) {
+        MapChoice next = MapList.getNext(mapPath);
+        if (next != null) {
+            startGame(next.getPath());
+        }
+    }
+
+    // Dipakai oleh "Mulai", "Main Lagi", dan "Peta Berikutnya". Permainan baru = object baru, sehingga skor, energi, inventory,
     // dan posisi musuh pasti kembali ke awal tanpa perlu mengatur ulang atributnya satu per satu
     private void startGame(String mapPath) {
         closeGame();
-        gameScreen = new GameScreen(mapPath, e -> startGame(mapPath), e -> showMenu());
+        menuPanel.stopAnimation();     // menu tidak terlihat, jadi tidak perlu terus digambar
+        menuPanel.selectMap(mapPath);  // saat kembali ke menu, peta terakhir yang terpilih
+        gameScreen = new GameScreen(mapPath, e -> startNext(mapPath), e -> startGame(mapPath), e -> showMenu());
         add(gameScreen, GAME);
         cards.show(this, GAME);
         // Tanpa ini, Enter di tengah permainan tetap menekan tombol Mulai yang sedang tersembunyi
