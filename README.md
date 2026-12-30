@@ -10,15 +10,15 @@ Game dibangun bertahap. Setiap tahap memakai satu materi kuliah dan punya penjel
 ## Tampilan
 | Menu | Bermain |
 |---|---|
-| ![Menu](screenshots/tahap-13_menu.png) | ![Bermain](screenshots/tahap-13_ingame.png) |
-| **Cara Bermain** | **Layar hasil** |
-| ![Cara Bermain](screenshots/tahap-13_caramain.png) | ![Layar hasil](screenshots/tahap-13_kalah.png) |
+| ![Menu](screenshots/tahap-14_menu.png) | ![Bermain](screenshots/tahap-14_ingame.png) |
+| **Pertanyaan mode** | **Layar hasil** |
+| ![Pertanyaan mode](screenshots/tahap-14_konfirmasi.png) | ![Layar hasil](screenshots/tahap-14_nilai.png) |
 
 ### Dari satu kotak sampai menjadi game
-| Tahap 01 | Tahap 05 | Tahap 08 | Tahap 13 |
+| Tahap 01 | Tahap 05 | Tahap 08 | Tahap 14 |
 |---|---|---|---|
-| ![Tahap 01](screenshots/tahap-01.png) | ![Tahap 05](screenshots/tahap-05.png) | ![Tahap 08](screenshots/tahap-08.png) | ![Tahap 13](screenshots/tahap-13_ingame.png) |
-| jendela dan pemain | peta dan koin | musuh | kamera, level, dan nilai |
+| ![Tahap 01](screenshots/tahap-01.png) | ![Tahap 05](screenshots/tahap-05.png) | ![Tahap 08](screenshots/tahap-08.png) | ![Tahap 14](screenshots/tahap-14_ingame.png) |
+| jendela dan pemain | peta dan koin | musuh | kamera, waktu, dan minimap |
 
 ## Menjalankan
 Butuh **JDK 25** dan **Git**. Cara memasangnya ada di [Persiapan](docs/persiapan.md).
@@ -31,7 +31,15 @@ java -cp out game.Main
 Jalankan dari folder utama repository, karena game membaca peta dari folder `maps`.
 
 ## Cara bermain
-Kumpulkan semua koin untuk mendapat nilai 100. Tempat koin diacak setiap permainan dimulai.
+Kumpulkan semua koin sebelum waktunya habis untuk mendapat nilai 100. Tempat koin diacak setiap permainan dimulai.
+Panah kuning menunjuk koin terdekat, dan peta kecil di pojok menampilkan seluruh peta.
+
+| Mode | Hasilnya |
+|---|---|
+| Pengambilan Nilai | dicatat di papan nilai, termasuk jika berhenti di tengah permainan |
+| Main Biasa | tidak dicatat |
+
+Papan nilai tersimpan di `hasil/papan-nilai.csv` dan bisa dibuka dengan Excel. Tutup file itu selama permainan, karena Excel menguncinya.
 
 | Tombol | Fungsi |
 |---|---|
@@ -41,6 +49,7 @@ Kumpulkan semua koin untuk mendapat nilai 100. Tempat koin diacak setiap permain
 | 2 | Ramuan Kilat: lari lebih cepat selama 6 detik |
 | 3 | Ramuan Tameng: kebal selama 6 detik |
 | P atau ESC | jeda dan lanjut |
+| M | menyalakan dan mematikan suara |
 
 | Musuh | Perilaku | Pukulan sampai kalah |
 |---|---|---|
@@ -50,12 +59,12 @@ Kumpulkan semua koin untuk mendapat nilai 100. Tempat koin diacak setiap permain
 | Kelelawar | terbang miring dan memantul | 1 |
 | Hantu | saat memudar tidak berbahaya dan tidak bisa dipukul | 2 |
 
-| Level | Pengejar tambahan | Hati yang hilang saat tersentuh |
-|---|---|---|
-| Mudah | 0 | 0,5 |
-| Sedang | 3 | 0,5 |
-| Sulit | 6 | 1 |
-| Sangat Sulit | 12 | 1,5 |
+| Level | Pengejar tambahan | Hati yang hilang saat tersentuh | Pohon tambahan | Waktu per koin |
+|---|---|---|---|---|
+| Mudah | 0 | 0,5 | 0% | 9 detik |
+| Sedang | 3 | 0,5 | 7% | 8 detik |
+| Sulit | 6 | 1 | 14% | 7 detik |
+| Sangat Sulit | 12 | 1,5 | 22% | 6 detik |
 
 | Peta | Ukuran (petak) | Koin | Musuh di level Mudah |
 |---|---|---|---|
@@ -83,6 +92,7 @@ Mulai dari Tahap 01, lalu lanjutkan berurutan.
 | [11](docs/tahap-11.md) | 13 | Java GUI | menu, jeda, hati, layar kalah dan menang |
 | [12](docs/tahap-12.md) | - | Pengembangan: gabungan materi | lima peta, musuh baru, animasi |
 | [13](docs/tahap-13.md) | - | Pengembangan: gabungan materi | level, kamera, pedang, nilai |
+| [14](docs/tahap-14.md) | - | Pengembangan: gabungan materi | papan nilai, batas waktu, suara, minimap |
 
 ## Isi repository
 | Folder | Isi |

@@ -12,15 +12,15 @@ The game is built in stages. Each stage applies one course topic and has its own
 ## Screenshots
 | Menu | Gameplay |
 |---|---|
-| ![Menu](screenshots/tahap-13_menu.png) | ![Gameplay](screenshots/tahap-13_ingame.png) |
-| **How to play** | **Result screen** |
-| ![How to play](screenshots/tahap-13_caramain.png) | ![Result screen](screenshots/tahap-13_kalah.png) |
+| ![Menu](screenshots/tahap-14_menu.png) | ![Gameplay](screenshots/tahap-14_ingame.png) |
+| **Mode question** | **Result screen** |
+| ![Mode question](screenshots/tahap-14_konfirmasi.png) | ![Result screen](screenshots/tahap-14_nilai.png) |
 
 ### From an empty window to a game
-| Stage 01 | Stage 05 | Stage 08 | Stage 13 |
+| Stage 01 | Stage 05 | Stage 08 | Stage 14 |
 |---|---|---|---|
-| ![Stage 01](screenshots/tahap-01.png) | ![Stage 05](screenshots/tahap-05.png) | ![Stage 08](screenshots/tahap-08.png) | ![Stage 13](screenshots/tahap-13_ingame.png) |
-| window and player | map and coins | enemies | camera, difficulty levels, and score |
+| ![Stage 01](screenshots/tahap-01.png) | ![Stage 05](screenshots/tahap-05.png) | ![Stage 08](screenshots/tahap-08.png) | ![Stage 14](screenshots/tahap-14_ingame.png) |
+| window and player | map and coins | enemies | camera, time limit, and minimap |
 
 ## Running the game
 You need **JDK 25** and **Git**. Installation steps are in the [setup guide](docs/persiapan.md) (in Indonesian). The commands below are for Windows PowerShell.
@@ -32,10 +32,18 @@ java -cp out game.Main
 ```
 Run it from the repository root, because the game loads its maps from the `maps` folder.
 
-To start, type your name in **Nama**, pick a map (**Peta**) and a difficulty (**Level**), then click **Mulai**.
+To start, type your name in **Nama**, pick a map (**Peta**) and a difficulty (**Level**), then click **Mulai**. The game then asks what the session is for: a graded run or free play.
 
 ## How to play
-Collect every coin to score 100. Coins are placed at random each time a game starts.
+Collect every coin before time runs out to score 100. Coins are placed at random each time a game starts.
+A yellow arrow points to the nearest coin, and the minimap in the corner shows the whole map.
+
+| Mode | Result |
+|---|---|
+| Graded (*Pengambilan Nilai*) | saved to the scoreboard, even if you quit partway through |
+| Free play (*Main Biasa*) | not saved |
+
+The scoreboard is stored in `hasil/papan-nilai.csv` and opens in Excel. Keep the file closed while playing, because Excel locks it.
 
 | Key | Action |
 |---|---|
@@ -45,6 +53,7 @@ Collect every coin to score 100. Coins are placed at random each time a game sta
 | 2 | Speed Potion (*Ramuan Kilat*): run faster for 6 seconds |
 | 3 | Shield Potion (*Ramuan Tameng*): take no damage for 6 seconds |
 | P or ESC | pause and resume |
+| M | turn sound on or off |
 
 | Enemy | Behavior | Hits to defeat |
 |---|---|---|
@@ -54,12 +63,12 @@ Collect every coin to score 100. Coins are placed at random each time a game sta
 | Bat (*Kelelawar*) | flies diagonally and bounces off obstacles | 1 |
 | Ghost (*Hantu*) | harmless while faded, but cannot be hit either | 2 |
 
-| Difficulty | Extra chasers | Hearts lost per touch |
-|---|---|---|
-| Easy (*Mudah*) | 0 | 0.5 |
-| Medium (*Sedang*) | 3 | 0.5 |
-| Hard (*Sulit*) | 6 | 1 |
-| Very Hard (*Sangat Sulit*) | 12 | 1.5 |
+| Difficulty | Extra chasers | Hearts lost per touch | Extra trees | Time per coin |
+|---|---|---|---|---|
+| Easy (*Mudah*) | 0 | 0.5 | 0% | 9 seconds |
+| Medium (*Sedang*) | 3 | 0.5 | 7% | 8 seconds |
+| Hard (*Sulit*) | 6 | 1 | 14% | 7 seconds |
+| Very Hard (*Sangat Sulit*) | 12 | 1.5 | 22% | 6 seconds |
 
 | Map | Size (tiles) | Coins | Enemies on Easy |
 |---|---|---|---|
@@ -87,6 +96,7 @@ Start with Stage 01 and work through them in order. The linked write-ups are in 
 | [11](docs/tahap-11.md) | 13 | Java GUI | menu, pause, hearts, win and lose screens |
 | [12](docs/tahap-12.md) | - | Extension: topics combined | five maps, new enemies, animation |
 | [13](docs/tahap-13.md) | - | Extension: topics combined | difficulty levels, camera, sword, score |
+| [14](docs/tahap-14.md) | - | Extension: topics combined | scoreboard, time limit, sound, minimap |
 
 ## Repository layout
 | Folder | Contents |
