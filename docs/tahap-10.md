@@ -111,7 +111,7 @@ public int getItemCount(String item) {
 - **Urutan `HashMap` tidak dijamin.** HUD menulis Koin dan Ramuan satu per satu supaya posisinya tetap.
 
 ### Memakai ramuan
-Ramuan (botol ungu) masuk inventory saat disentuh, dan SPASI memakai satu. Energi bertambah 30, paling banyak sampai 100.
+Ramuan (botol ungu) masuk inventory saat disentuh, dan SPASI memakai satu (sejak Tahap 11 bisa juga F). Energi bertambah 30, paling banyak sampai 100.
 ```java
 if (!alive || getItemCount(item) == 0) {
     return false;
@@ -146,7 +146,7 @@ javac -d out src/game/*.java src/demo/*.java
 java -cp out game.Main
 java -cp out demo.CollectionsDemo
 ```
-Gerak: WASD atau tombol panah. Ramuan: SPASI.
+Gerak: WASD atau tombol panah. Ramuan: SPASI (sejak Tahap 11 bisa juga F).
 
 ## Latihan
 1. Ubah `POTION_ENERGY` menjadi 50, lalu pakai ramuan saat energi 70. Berapa energinya sekarang, dan method mana yang membatasinya?

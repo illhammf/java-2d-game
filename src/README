@@ -3,7 +3,16 @@ Kode sumber Java 2D Game
 Folder game (package game)
 
 Main.java        titik awal program, membuat jendela
-GamePanel.java   kanvas game: game loop, daftar semua entity, dan informasi di layar
+ScreenManager.java  berpindah antara menu dan game
+MenuPanel.java   layar menu: pilihan peta dan tombol
+MapChoice.java   satu pilihan peta di menu
+GameScreen.java  layar game: menyatukan HUD, kanvas, overlay, dan bilah status
+HudPanel.java    informasi pemain di atas kanvas
+HeartsBar.java   komponen buatan sendiri: energi berbentuk 5 hati
+OverlayPanel.java  layar jeda, kalah, dan menang di atas kanvas
+GameState.java   enum keadaan permainan
+Theme.java       warna yang dipakai bersama
+GamePanel.java   kanvas game: game loop, daftar semua entity, dan keadaan permainan
 Entity.java      class induk: posisi, ukuran, hitbox, gerak, dan perilaku bawaan
 Player.java      pemain: nama, skor, energi, jeda kebal, inventory (turunan Entity)
 Coin.java        koin yang bisa dikumpulkan (turunan Entity)
@@ -16,7 +25,7 @@ MapData.java     hasil membaca peta: petak dan posisi entity
 EntitySpawn.java simbol dan posisi satu entity di file peta
 MapFormatException.java  kesalahan isi file peta, dengan nomor baris
 TileMap.java     data peta, gambar peta, dan pemeriksaan petak padat
-KeyHandler.java  mencatat tombol arah dan tombol SPASI
+KeyHandler.java  mencatat tombol arah, ramuan (SPASI atau F), dan jeda (P atau ESC)
 
 Folder demo (package demo), tidak dipakai oleh game
 MemoryDemo.java  bukti konsep memori di terminal (Tahap 06)
