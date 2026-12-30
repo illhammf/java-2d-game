@@ -1,0 +1,105 @@
+# Java 2D Game
+
+[Bahasa Indonesia](README.md) | **English**
+
+A top-down 2D game built with **Java Swing**, with no game engine and no external libraries.
+This repository is teaching material for an **Object-Oriented Programming (OOP)** course, and shows that plain Java is enough to make a game.
+
+The game is built in stages. Each stage applies one course topic and has its own write-up.
+
+> The in-game text, code comments, and stage write-ups are in Indonesian. Class, method, and variable names are in English.
+
+## Screenshots
+| Menu | Gameplay |
+|---|---|
+| ![Menu](screenshots/tahap-13_menu.png) | ![Gameplay](screenshots/tahap-13_ingame.png) |
+| **How to play** | **Result screen** |
+| ![How to play](screenshots/tahap-13_caramain.png) | ![Result screen](screenshots/tahap-13_kalah.png) |
+
+### From an empty window to a game
+| Stage 01 | Stage 05 | Stage 08 | Stage 13 |
+|---|---|---|---|
+| ![Stage 01](screenshots/tahap-01.png) | ![Stage 05](screenshots/tahap-05.png) | ![Stage 08](screenshots/tahap-08.png) | ![Stage 13](screenshots/tahap-13_ingame.png) |
+| window and player | map and coins | enemies | camera, difficulty levels, and score |
+
+## Running the game
+You need **JDK 25** and **Git**. Installation steps are in the [setup guide](docs/persiapan.md) (in Indonesian). The commands below are for Windows PowerShell.
+```powershell
+git clone https://github.com/illhammf/java-2d-game.git
+cd java-2d-game
+javac -d out src/game/*.java
+java -cp out game.Main
+```
+Run it from the repository root, because the game loads its maps from the `maps` folder.
+
+To start, type your name in **Nama**, pick a map (**Peta**) and a difficulty (**Level**), then click **Mulai**.
+
+## How to play
+Collect every coin to score 100. Coins are placed at random each time a game starts.
+
+| Key | Action |
+|---|---|
+| WASD or arrow keys | move |
+| SPACE | swing the sword |
+| 1 or F | Heart Potion (*Ramuan Hati*): restores one and a half hearts |
+| 2 | Speed Potion (*Ramuan Kilat*): run faster for 6 seconds |
+| 3 | Shield Potion (*Ramuan Tameng*): take no damage for 6 seconds |
+| P or ESC | pause and resume |
+
+| Enemy | Behavior | Hits to defeat |
+|---|---|---|
+| Guard (*Penjaga*) | walks back and forth | 2 |
+| Chaser (*Pengejar*) | chases you when you are close, and can walk around trees | 3 |
+| Slime | jumps in random directions | 1 |
+| Bat (*Kelelawar*) | flies diagonally and bounces off obstacles | 1 |
+| Ghost (*Hantu*) | harmless while faded, but cannot be hit either | 2 |
+
+| Difficulty | Extra chasers | Hearts lost per touch |
+|---|---|---|
+| Easy (*Mudah*) | 0 | 0.5 |
+| Medium (*Sedang*) | 3 | 0.5 |
+| Hard (*Sulit*) | 6 | 1 |
+| Very Hard (*Sangat Sulit*) | 12 | 1.5 |
+
+| Map | Size (tiles) | Coins | Enemies on Easy |
+|---|---|---|---|
+| 1. Grassland (*Padang Rumput*) | 24 x 18 | 10 | guards, chaser |
+| 2. Twin Lakes (*Danau Kembar*) | 28 x 21 | 20 | guards, slimes |
+| 3. Ghost Forest (*Hutan Hantu*) | 32 x 24 | 20 | all types |
+| 4. Slime Swamp (*Rawa Slime*) | 32 x 24 | 20 | guards, chasers, slimes, bats |
+| 5. Monster Nest (*Sarang Monster*) | 36 x 27 | 25 | all types |
+
+## Course topics
+Start with Stage 01 and work through them in order. The linked write-ups are in Indonesian.
+
+| Stage | Class session | Topic | Added to the game |
+|---|---|---|---|
+| [01](docs/tahap-01.md) | 01 | Classes and Objects | window and player |
+| [02](docs/tahap-02.md) | 02 | Data Types, Variables, Methods, Expressions | player position and info |
+| [03](docs/tahap-03.md) | 03 | Control Statements | game loop, keyboard input, map |
+| [04](docs/tahap-04.md) | 04 | Functions and Parameters | collision with trees |
+| [05](docs/tahap-05.md) | 05-06 | Encapsulation | coins and score |
+| [06](docs/tahap-06.md) | 07 | Memory Management | releasing collected coins from memory |
+| [07](docs/tahap-07.md) | 08-09 | Inheritance | `Entity` and the first enemy |
+| [08](docs/tahap-08.md) | 10 | Polymorphism | the chaser enemy |
+| [09](docs/tahap-09.md) | 11 | Exception Handling | maps loaded from files, with a fallback map |
+| [10](docs/tahap-10.md) | 12 | Java Collections Framework | inventory, potions, pathfinding |
+| [11](docs/tahap-11.md) | 13 | Java GUI | menu, pause, hearts, win and lose screens |
+| [12](docs/tahap-12.md) | - | Extension: topics combined | five maps, new enemies, animation |
+| [13](docs/tahap-13.md) | - | Extension: topics combined | difficulty levels, camera, sword, score |
+
+## Repository layout
+| Folder | Contents |
+|---|---|
+| [src/game](src/game) | game code, with a short list of classes in [src/README](src/README) |
+| [src/demo](src/demo) | small terminal programs that demonstrate single concepts |
+| [maps](maps) | map files, including some that are broken on purpose |
+| [docs](docs) | write-up and exercises for each stage |
+| [screenshots](screenshots) | images from each stage |
+
+## Viewing the code at each stage
+Every stage has a Git tag.
+```powershell
+git checkout tahap-01   # code as of Stage 01
+git checkout main       # back to the latest version
+```

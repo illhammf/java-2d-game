@@ -1,47 +1,97 @@
 # Java 2D Game
 
-Game 2D sederhana yang dibuat dengan **Java Swing**, tanpa game engine.
+**Bahasa Indonesia** | [English](README.en.md)
+
+Game 2D tampak atas yang dibuat dengan **Java Swing**, tanpa game engine dan tanpa library tambahan.
 Repository ini adalah bahan belajar mata kuliah **Pemrograman Berorientasi Objek (PBO)**: ternyata Java juga bisa dipakai membuat game.
 
-![Tampilan terbaru](screenshots/tahap-12_ingame.png)
+Game dibangun bertahap. Setiap tahap memakai satu materi kuliah dan punya penjelasannya sendiri.
 
-## Mulai dari sini
-1. [Persiapan: perangkat yang dibutuhkan](docs/persiapan.md)
-2. [Tahap 01: Class dan Object](docs/tahap-01.md)
-3. [Tahap 02: Data Type, Variable, Method, Expression](docs/tahap-02.md)
-4. [Tahap 03: Control Statement](docs/tahap-03.md)
-5. [Tahap 04: Function dan Parameter](docs/tahap-04.md)
-6. [Tahap 05: Encapsulation](docs/tahap-05.md)
-7. [Tahap 06: Memory Management](docs/tahap-06.md)
-8. [Tahap 07: Inheritance](docs/tahap-07.md)
-9. [Tahap 08: Polymorphism](docs/tahap-08.md)
-10. [Tahap 09: Exception Handling](docs/tahap-09.md)
-11. [Tahap 10: Java Collections Framework](docs/tahap-10.md)
-12. [Tahap 11: Java GUI](docs/tahap-11.md)
-13. [Tahap 12: Pengembangan Game](docs/tahap-12.md)
+## Tampilan
+| Menu | Bermain |
+|---|---|
+| ![Menu](screenshots/tahap-13_menu.png) | ![Bermain](screenshots/tahap-13_ingame.png) |
+| **Cara Bermain** | **Layar hasil** |
+| ![Cara Bermain](screenshots/tahap-13_caramain.png) | ![Layar hasil](screenshots/tahap-13_kalah.png) |
+
+### Dari satu kotak sampai menjadi game
+| Tahap 01 | Tahap 05 | Tahap 08 | Tahap 13 |
+|---|---|---|---|
+| ![Tahap 01](screenshots/tahap-01.png) | ![Tahap 05](screenshots/tahap-05.png) | ![Tahap 08](screenshots/tahap-08.png) | ![Tahap 13](screenshots/tahap-13_ingame.png) |
+| jendela dan pemain | peta dan koin | musuh | kamera, level, dan nilai |
 
 ## Menjalankan
-Jalankan dari folder utama repository, karena game membaca peta dari folder `maps`.
+Butuh **JDK 25** dan **Git**. Cara memasangnya ada di [Persiapan](docs/persiapan.md).
 ```powershell
+git clone https://github.com/illhammf/java-2d-game.git
+cd java-2d-game
 javac -d out src/game/*.java
 java -cp out game.Main
 ```
+Jalankan dari folder utama repository, karena game membaca peta dari folder `maps`.
 
-## Peta Materi
-| Tahap | Pertemuan | Materi | Status di kelas | Kode di repository |
-|---|---|---|---|---|
-| [01](docs/tahap-01.md) | 01 | Introduction to OOP | Sudah | Tersedia |
-| [02](docs/tahap-02.md) | 02 | Data Type, Variable, Method, Expression | Sudah | Tersedia |
-| [03](docs/tahap-03.md) | 03 | Control Statement | Sudah | Tersedia |
-| [04](docs/tahap-04.md) | 04 | Function and Parameter | Sudah | Tersedia |
-| [05](docs/tahap-05.md) | 05-06 | Encapsulation | Sudah | Tersedia |
-| [06](docs/tahap-06.md) | 07 | Memory Management | Sudah | Tersedia |
-| [07](docs/tahap-07.md) | 08-09 | Inheritance | Sudah | Tersedia |
-| [08](docs/tahap-08.md) | 10 | Polymorphism | Sudah | Tersedia |
-| [09](docs/tahap-09.md) | 11 | Exception Handling | Sudah | Tersedia |
-| [10](docs/tahap-10.md) | 12 | Java Collections Framework | Sudah | Tersedia |
-| [11](docs/tahap-11.md) | 13 | Java GUI | Sudah | Tersedia |
-| [12](docs/tahap-12.md) | - | Pengembangan Game (gabungan Pertemuan 08-13) | Sudah | Tersedia |
+## Cara bermain
+Kumpulkan semua koin untuk mendapat nilai 100. Tempat koin diacak setiap permainan dimulai.
+
+| Tombol | Fungsi |
+|---|---|
+| WASD atau panah | bergerak |
+| SPASI | mengayunkan pedang |
+| 1 atau F | Ramuan Hati: menambah satu setengah hati |
+| 2 | Ramuan Kilat: lari lebih cepat selama 6 detik |
+| 3 | Ramuan Tameng: kebal selama 6 detik |
+| P atau ESC | jeda dan lanjut |
+
+| Musuh | Perilaku | Pukulan sampai kalah |
+|---|---|---|
+| Penjaga | berjalan bolak-balik | 2 |
+| Pengejar | mengejar jika pemain dekat, bisa memutari pohon | 3 |
+| Slime | melompat ke arah acak | 1 |
+| Kelelawar | terbang miring dan memantul | 1 |
+| Hantu | saat memudar tidak berbahaya dan tidak bisa dipukul | 2 |
+
+| Level | Pengejar tambahan | Hati yang hilang saat tersentuh |
+|---|---|---|
+| Mudah | 0 | 0,5 |
+| Sedang | 3 | 0,5 |
+| Sulit | 6 | 1 |
+| Sangat Sulit | 12 | 1,5 |
+
+| Peta | Ukuran (petak) | Koin | Musuh di level Mudah |
+|---|---|---|---|
+| 1. Padang Rumput | 24 x 18 | 10 | penjaga, pengejar |
+| 2. Danau Kembar | 28 x 21 | 20 | penjaga, slime |
+| 3. Hutan Hantu | 32 x 24 | 20 | semua jenis |
+| 4. Rawa Slime | 32 x 24 | 20 | penjaga, pengejar, slime, kelelawar |
+| 5. Sarang Monster | 36 x 27 | 25 | semua jenis |
+
+## Peta materi
+Mulai dari Tahap 01, lalu lanjutkan berurutan.
+
+| Tahap | Pertemuan | Materi | Yang dibuat di game |
+|---|---|---|---|
+| [01](docs/tahap-01.md) | 01 | Class dan Object | jendela dan pemain |
+| [02](docs/tahap-02.md) | 02 | Data Type, Variable, Method, Expression | posisi dan informasi pemain |
+| [03](docs/tahap-03.md) | 03 | Control Statement | game loop, keyboard, peta |
+| [04](docs/tahap-04.md) | 04 | Function dan Parameter | tabrakan dengan pohon |
+| [05](docs/tahap-05.md) | 05-06 | Encapsulation | koin dan skor |
+| [06](docs/tahap-06.md) | 07 | Memory Management | koin yang dilepas dari memori |
+| [07](docs/tahap-07.md) | 08-09 | Inheritance | `Entity` dan musuh pertama |
+| [08](docs/tahap-08.md) | 10 | Polymorphism | musuh pengejar |
+| [09](docs/tahap-09.md) | 11 | Exception Handling | peta dari file dan peta cadangan |
+| [10](docs/tahap-10.md) | 12 | Java Collections Framework | inventory, ramuan, pencarian jalan |
+| [11](docs/tahap-11.md) | 13 | Java GUI | menu, jeda, hati, layar kalah dan menang |
+| [12](docs/tahap-12.md) | - | Pengembangan: gabungan materi | lima peta, musuh baru, animasi |
+| [13](docs/tahap-13.md) | - | Pengembangan: gabungan materi | level, kamera, pedang, nilai |
+
+## Isi repository
+| Folder | Isi |
+|---|---|
+| [src/game](src/game) | kode game. Daftar singkat setiap class ada di [src/README](src/README) |
+| [src/demo](src/demo) | program terminal kecil untuk membuktikan konsep |
+| [maps](maps) | file peta, termasuk peta yang sengaja dibuat salah |
+| [docs](docs) | penjelasan dan latihan setiap tahap |
+| [screenshots](screenshots) | gambar setiap tahap |
 
 ## Melihat kode per tahap
 Setiap tahap diberi Git tag.
