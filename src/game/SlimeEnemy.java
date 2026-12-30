@@ -20,12 +20,12 @@ public class SlimeEnemy extends Enemy {
     private int directionY;
 
     public SlimeEnemy(int col, int row) {
-        super(col, row, 0, 0);
+        super(col, row, 0, 0, 1); // lemah: kalah dengan satu pukulan
         timer = random.nextInt(REST_TIME); // supaya slime tidak melompat bersamaan
     }
 
     @Override
-    public void update(TileMap map) {
+    protected void move(TileMap map) {
         timer++;
         if (timer == REST_TIME) {
             int[] direction = DIRECTIONS[random.nextInt(DIRECTIONS.length)];

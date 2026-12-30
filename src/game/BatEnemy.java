@@ -10,7 +10,7 @@ public class BatEnemy extends Enemy {
     private int flyY;
 
     public BatEnemy(int col, int row, int flyX, int flyY) {
-        super(col, row, flyX, flyY);
+        super(col, row, flyX, flyY, 1); // lemah, tetapi sulit dikenai
         this.flyX = flyX;
         this.flyY = flyY;
     }
@@ -18,7 +18,7 @@ public class BatEnemy extends Enemy {
     // Sumbu X dan Y dicoba terpisah: menabrak dinding samping hanya membalik X, sehingga arahnya memantul.
     // Enemy membalik keduanya sekaligus, jadi ia hanya bisa bolak-balik
     @Override
-    public void update(TileMap map) {
+    protected void move(TileMap map) {
         if (!tryMove(flyX, 0, map)) {
             flyX = -flyX;
         }

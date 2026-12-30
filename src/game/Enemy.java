@@ -11,18 +11,31 @@ public class Enemy extends Entity {
     // Hitbox 40 x 40, menyisakan 4 piksel di tiap sisi petak
     private static final int HIT_OFFSET = 4;
     private static final int HIT_SIZE = 40;
+    private static final int HURT_TIME = 24;     // frame, lama musuh terdiam setelah terpukul
+    private static final int DEFAULT_HEALTH = 2; // jumlah pukulan sampai kalah
 
     private int dx; // pergeseran per frame: negatif = kiri, positif = kanan
     private int dy; // pergeseran per frame: negatif = atas, positif = bawah
     private int lookX; // arah pandang mata: -1 = kiri, 0 = lurus, 1 = kanan
     private int lookY; // arah pandang mata: -1 = atas, 0 = lurus, 1 = bawah
 
+    private final int maxHealth;
+    private int health;     // sisa pukulan yang bisa ditahan, 0 = kalah
+    private int hurtFrames; // sisa frame terdiam karena terpukul, 0 = normal
+
     // Contoh: dx = 2, dy = 0 berarti patroli horizontal; dx = 0, dy = 2 berarti vertikal
     public Enemy(int col, int row, int dx, int dy) {
+        this(col, row, dx, dy, DEFAULT_HEALTH);
+    }
+
+    // OVERLOADING constructor untuk turunan yang lebih lemah atau lebih kuat dari Enemy biasa
+    protected Enemy(int col, int row, int dx, int dy, int health) {
         super(col * GamePanel.TILE_SIZE, row * GamePanel.TILE_SIZE, GamePanel.TILE_SIZE,
               HIT_OFFSET, HIT_OFFSET, HIT_SIZE, HIT_SIZE);
         this.dx = dx;
         this.dy = dy;
+        this.maxHealth = health;
+        this.health = health;
         lookAt(dx, dy);
     }
 
@@ -33,9 +46,20 @@ public class Enemy extends Entity {
         lookY = Integer.signum(directionY);
     }
 
-    // OVERRIDING update milik Entity: maju terus; jika terhalang pohon, berbalik arah
+    // OVERRIDING update milik Entity. Aturan "terpukul berarti terdiam" berlaku untuk SEMUA musuh, jadi ditulis
+    // sekali di sini. Turunan menimpa move, bukan update, sehingga tidak bisa lupa memeriksanya.
+    // Polanya sama dengan draw di bawah: kerangka di induk, isi di turunan (TEMPLATE METHOD)
     @Override
     public void update(TileMap map) {
+        if (hurtFrames > 0) {
+            hurtFrames--;
+            return;
+        }
+        move(map);
+    }
+
+    // Cara bergerak. Bawaan: maju terus; jika terhalang pohon, berbalik arah
+    protected void move(TileMap map) {
         if (!tryMove(dx, dy, map)) { // tryMove diwarisi dari Entity
             dx = -dx; // tanda minus membalik arah: 2 menjadi -2, dan sebaliknya
             dy = -dy;
@@ -46,7 +70,30 @@ public class Enemy extends Entity {
     // OVERRIDING: musuh mengurangi energi pemain. Jeda kebal tetap diatur oleh Player
     @Override
     public void onTouch(Player player) {
-        player.takeDamage(); // versi tanpa parameter = damage standar
+        if (hurtFrames == 0) { // musuh yang baru terpukul tidak berbahaya
+            player.takeDamage(); // versi tanpa parameter = damage standar
+        }
+    }
+
+    // OVERRIDING: terkena pedang. Satu ayunan menyentuh musuh selama beberapa frame, jadi hurtFrames
+    // sekaligus menjaga supaya satu ayunan hanya dihitung satu pukulan (sama seperti jeda kebal pemain)
+    @Override
+    public void onHit() {
+        if (hurtFrames > 0) {
+            return;
+        }
+        health--;
+        hurtFrames = HURT_TIME;
+        addEffect(new Sparkle(getX(), getY(), Theme.HEART));
+        if (health == 0) {
+            addEffect(new FloatingText("Kalah!", getX(), getY(), Theme.TEXT));
+        }
+    }
+
+    // Musuh yang kalah dihapus GamePanel dengan cara yang sama seperti koin yang sudah diambil
+    @Override
+    public boolean isRemoved() {
+        return health <= 0;
     }
 
     // Urutan menggambar SAMA untuk semua musuh: bayangan, posisi, gepeng atau memanjang, lalu badan.
@@ -62,8 +109,24 @@ public class Enemy extends Entity {
         local.translate(getX() + 24, getY() + 44 - getLift());
         local.scale(1 + squash, 1 - squash);
         local.translate(-24, -44);
-        drawBody(local);
+        if (hurtFrames / 4 % 2 == 0) { // berkedip saat terpukul
+            drawBody(local);
+        }
         local.dispose();
+        if (health < maxHealth) {
+            drawHealth(g2);
+        }
+    }
+
+    // Batang kecil di atas kepala, hanya tampil setelah musuh pernah terpukul
+    private void drawHealth(Graphics2D g2) {
+        int width = 32;
+        int x = getX() + (getSize() - width) / 2;
+        int y = getY() - 8 - getLift();
+        g2.setColor(new Color(0, 0, 0, 140));
+        g2.fillRect(x - 1, y - 1, width + 2, 6);
+        g2.setColor(Theme.HEART);
+        g2.fillRect(x, y, width * health / maxHealth, 4);
     }
 
     // Tinggi dari tanah dalam piksel. Hanya memengaruhi gambar, hitbox tetap di tanah

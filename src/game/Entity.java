@@ -111,6 +111,10 @@ public abstract class Entity {
     public void onTouch(Player player) {
     }
 
+    // Dipanggil saat entity ini terkena ayunan pedang pemain. Bawaan: tidak terjadi apa-apa (koin, ramuan)
+    public void onHit() {
+    }
+
     // true = entity sudah selesai dipakai dan boleh dihapus dari daftar. Bawaan: tidak pernah
     public boolean isRemoved() {
         return false;

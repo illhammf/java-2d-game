@@ -11,9 +11,7 @@ import java.awt.Point;
 // Tidak ada satu pun loop yang berubah, karena ChaserEnemy juga Entity
 public class ChaserEnemy extends Enemy {
 
-    private static final int CHASE_RANGE = 5 * GamePanel.TILE_SIZE; // jarak pandang: 5 petak
-    private static final int CHASE_SPEED = 2; // lebih lambat dari pemain (4), supaya bisa dihindari
-    private static final int MAX_STEPS = 10; // batas panjang jalan memutar, dalam petak
+    private static final int HEALTH = 3; // paling kuat: tiga pukulan
 
     // true = memutari pohon dengan BFS. false = mendekat lurus seperti Tahap 08 dan 09
     private static final boolean USE_PATHFINDING = true;
@@ -23,26 +21,39 @@ public class ChaserEnemy extends Enemy {
     private int chaseFrames; // sudah berapa frame mengejar, 0 = tidak mengejar. Hanya untuk gambar
     private final Player target; // reference ke pemain yang dikejar, bukan salinannya
 
-    // dx dan dy adalah arah patroli saat pemain jauh, sama seperti Enemy
+    // Sejak Tahap 13 bukan konstanta lagi, karena nilainya mengikuti tingkat kesulitan
+    private final int speed;    // piksel per frame, selalu lebih lambat dari pemain (4)
+    private final int range;    // jarak pandang dalam piksel
+    private final int maxSteps; // batas panjang jalan memutar, dalam petak
+
+    // Versi pendek untuk pengejar yang hanya menjadi hiasan, misalnya di menu dan ikon
     public ChaserEnemy(int col, int row, int dx, int dy, Player target) {
-        super(col, row, dx, dy);
+        this(col, row, dx, dy, target, Difficulty.EASY);
+    }
+
+    // dx dan dy adalah arah patroli saat pemain jauh, sama seperti Enemy
+    public ChaserEnemy(int col, int row, int dx, int dy, Player target, Difficulty difficulty) {
+        super(col, row, dx, dy, HEALTH);
         this.target = target;
+        speed = difficulty.getChaserSpeed();
+        range = difficulty.getChaserRange() * GamePanel.TILE_SIZE;
+        maxSteps = difficulty.getChaserRange() * 2; // boleh memutar sampai dua kali jarak pandangnya
     }
 
     // OVERRIDING: menimpa cara bergerak milik Enemy
     @Override
-    public void update(TileMap map) {
+    protected void move(TileMap map) {
         int distanceX = target.getX() - getX(); // negatif = pemain ada di kiri
         int distanceY = target.getY() - getY(); // negatif = pemain ada di atas
 
         // Math.hypot menghitung jarak lurus dengan teorema Pythagoras
-        boolean near = Math.hypot(distanceX, distanceY) < CHASE_RANGE;
+        boolean near = Math.hypot(distanceX, distanceY) < range;
 
         if (near && target.isAlive()) {
             chaseFrames++;
             Point next = null;
             if (USE_PATHFINDING) {
-                next = PathFinder.findNextTile(map, tileOf(this), tileOf(target), MAX_STEPS);
+                next = PathFinder.findNextTile(map, tileOf(this), tileOf(target), maxSteps);
             }
             if (next != null) {
                 // bergerak ke petak berikutnya di jalur, bukan langsung ke pemain
@@ -53,7 +64,7 @@ public class ChaserEnemy extends Enemy {
             lookAt(distanceX, distanceY); // mata selalu ke arah pemain
         } else {
             chaseFrames = 0;
-            super.update(map); // SUPER.method(): pakai versi Enemy, yaitu berpatroli
+            super.move(map); // SUPER.method(): pakai versi Enemy, yaitu berpatroli
         }
     }
 
@@ -71,9 +82,9 @@ public class ChaserEnemy extends Enemy {
         tryMove(0, limitStep(distanceY), map);
     }
 
-    // Membatasi langkah antara -2 dan 2. Jika jaraknya hanya 1 piksel, langkahnya juga 1
+    // Membatasi langkah antara -speed dan speed. Jika jaraknya hanya 1 piksel, langkahnya juga 1
     private int limitStep(int distance) {
-        return Math.max(-CHASE_SPEED, Math.min(CHASE_SPEED, distance));
+        return Math.max(-speed, Math.min(speed, distance));
     }
 
     // OVERRIDING: badan Enemy dipakai lagi lewat super.drawBody, lalu ditambah tanduk dan alis

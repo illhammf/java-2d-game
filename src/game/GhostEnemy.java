@@ -24,8 +24,8 @@ public class GhostEnemy extends Enemy {
     }
 
     @Override
-    public void update(TileMap map) {
-        super.update(map); // patroli milik Enemy tetap dipakai
+    protected void move(TileMap map) {
+        super.move(map); // patroli milik Enemy tetap dipakai
         timer = (timer + 1) % (SOLID_TIME + FADED_TIME); // sisa bagi: kembali ke 0 setelah satu putaran
         if (isFaded()) {
             alpha = Math.max(MIN_ALPHA, alpha - FADE_SPEED);
@@ -39,6 +39,14 @@ public class GhostEnemy extends Enemy {
     public void onTouch(Player player) {
         if (!isFaded()) {
             super.onTouch(player);
+        }
+    }
+
+    // Aturan yang adil: saat memudar hantu tidak melukai, tetapi juga tidak bisa dipukul
+    @Override
+    public void onHit() {
+        if (!isFaded()) {
+            super.onHit();
         }
     }
 
