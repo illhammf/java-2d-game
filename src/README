@@ -3,9 +3,15 @@ Kode sumber Java 2D Game
 Folder game (package game)
 
 Main.java        titik awal program, membuat jendela
-ScreenManager.java  berpindah antara menu dan game
-MenuPanel.java   layar menu: nama, pilihan peta, level, dan tombol
-GameSettings.java  nama, peta, dan level yang dipilih di menu
+ScreenManager.java  berpindah antara menu, pertanyaan mode, papan nilai, dan game
+ScenePanel.java  class induk untuk layar yang berlatar pemandangan
+MenuPanel.java   layar menu: nama, pilihan peta, level, dan tombol (turunan ScenePanel)
+ModePanel.java   pertanyaan mode permainan (turunan ScenePanel)
+ScorePanel.java  tabel papan nilai (turunan ScenePanel)
+ScoreBoard.java  menyimpan dan membaca papan nilai di hasil/papan-nilai.csv
+ScoreEntry.java  satu hasil permainan, bisa diurutkan
+GameSettings.java  nama, peta, level, dan mode yang dipilih
+GameMode.java    enum mode: Pengambilan Nilai atau Main Biasa
 Difficulty.java  enum level beserta angka kesulitannya
 MapChoice.java   satu pilihan peta di menu
 MapList.java     daftar semua peta dan urutannya
@@ -16,7 +22,7 @@ HelpPanel.java   isi dialog Cara Bermain
 GameScreen.java  layar game: menyatukan HUD, kanvas, overlay, dan bilah status
 HudPanel.java    informasi pemain di atas kanvas
 HeartsBar.java   komponen buatan sendiri: energi berbentuk 5 hati
-OverlayPanel.java  layar jeda, kalah, dan menang di atas kanvas
+OverlayPanel.java  layar jeda, kalah, menang, dan waktu habis di atas kanvas
 Confetti.java    satu potong confetti di layar menang
 GameButton.java  tombol berwarna
 RoundedPanel.java  kotak dengan sudut membulat
@@ -24,6 +30,10 @@ EntityIcon.java  memakai gambar entity sebagai ikon
 GameState.java   enum keadaan permainan
 Theme.java       warna yang dipakai bersama
 GamePanel.java   kanvas game: game loop, kamera, daftar semua entity, dan keadaan permainan
+Clock.java       jam yang menghitung mundur sisa waktu (turunan Entity)
+ClockBadge.java  tampilan waktu di atas kanvas
+CoinArrow.java   panah ke koin terdekat
+Minimap.java     peta kecil di pojok kanvas
 Entity.java      class induk: posisi, ukuran, hitbox, gerak, animasi, dan perilaku bawaan
 Player.java      pemain: nama, nilai, energi, pedang, inventory (turunan Entity)
 Coin.java        koin yang bisa dikumpulkan (turunan Entity)
@@ -38,12 +48,17 @@ FloatingText.java  tulisan yang melayang, misalnya "+10" (turunan Entity)
 Sparkle.java     percikan saat koin atau ramuan dipakai (turunan Entity)
 PathFinder.java  mencari jalan terpendek dan petak yang bisa didatangi dengan BFS
 RandomTiles.java petak kosong yang diacak, untuk koin dan pengejar tambahan
+TreePlanter.java menanam pohon tambahan sesuai level tanpa menutup jalan
 MapLoader.java   membaca dan memeriksa file peta
 MapData.java     hasil membaca peta: petak dan posisi entity
 EntitySpawn.java simbol dan posisi satu entity di file peta
 MapFormatException.java  kesalahan isi file peta, dengan nomor baris
 TileMap.java     data peta, gambar peta, dan pemeriksaan petak padat
-KeyHandler.java  mencatat tombol arah, pedang (SPASI), ramuan (1, 2, 3), dan jeda (P atau ESC)
+KeyHandler.java  mencatat tombol arah, pedang (SPASI), ramuan (1, 2, 3), jeda (P atau ESC), dan suara (M)
+Sound.java       enum semua efek suara beserta nadanya
+Wave.java        enum bentuk gelombang suara
+ToneMaker.java   mengubah nada menjadi data suara
+SoundPlayer.java memutar suara di thread sendiri
 
 Folder demo (package demo), tidak dipakai oleh game
 MemoryDemo.java  bukti konsep memori di terminal (Tahap 06)
