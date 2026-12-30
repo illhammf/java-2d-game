@@ -85,7 +85,7 @@ try {
 ```
 Setelah salah satu `catch` dijalankan, game memakai peta cadangan. Screenshot di atas berasal dari `catch` pertama. Berikut hasil `catch` kedua, saat file tidak ada:
 
-![File peta tidak ada](../screenshots/tahap-091.png)
+![File peta tidak ada](../screenshots/tahap-09-error.png)
 
 ### Mengapa tidak ditangkap di `MapLoader`?
 `MapLoader` hanya tahu bahwa peta gagal dibaca. Yang tahu cara melanjutkan game adalah pemanggilnya. Jika `MapLoader` mengembalikan `null`, pemanggil bisa lupa memeriksanya, lalu muncul `NullPointerException` di tempat yang jauh dari penyebabnya.
