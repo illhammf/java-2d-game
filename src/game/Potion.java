@@ -22,7 +22,8 @@ public class Potion extends Entity {
         if (!taken) { // dijaga supaya satu ramuan tidak masuk inventory dua kali
             taken = true;
             player.addItem(type.getLabel());
-            addEffect(new FloatingText(type.getLabel(), getX(), getY(), Theme.TEXT));
+            // Tombolnya ikut ditulis, supaya pemain langsung tahu cara memakainya
+            addEffect(new FloatingText(type.getLabel() + " (" + type.getKey() + ")", getX(), getY(), Theme.TEXT));
             SoundPlayer.play(Sound.PICKUP);
         }
     }

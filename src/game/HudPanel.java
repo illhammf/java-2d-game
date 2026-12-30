@@ -21,7 +21,7 @@ public class HudPanel extends JPanel {
     private static final int NAME_WIDTH = 185;
     private static final int COIN_WIDTH = 95;
     private static final int SCORE_WIDTH = 90;
-    private static final int POTION_WIDTH = 60;
+    private static final int POTION_WIDTH = 64;
 
     private final GamePanel gamePanel; // sumber data yang ditampilkan
     private final JLabel nameLabel = createLabel(new Player("HUD", 0, 0, GamePanel.TILE_SIZE));
@@ -50,6 +50,7 @@ public class HudPanel extends JPanel {
         info.add(scoreLabel);
         for (PotionType type : PotionType.values()) {
             JLabel label = createLabel(new Potion(0, 0, type));
+            label.setIcon(new KeyIcon(label.getIcon(), type.getKey())); // tombolnya terlihat di samping botol
             label.setIconTextGap(0);
             label.setPreferredSize(new Dimension(POTION_WIDTH, ICON_SIZE));
             potionLabels.put(type, label);
