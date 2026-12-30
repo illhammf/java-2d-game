@@ -6,10 +6,19 @@ Main.java        titik awal program, membuat jendela
 ScreenManager.java  berpindah antara menu dan game
 MenuPanel.java   layar menu: pilihan peta dan tombol
 MapChoice.java   satu pilihan peta di menu
+MapList.java     daftar semua peta dan urutannya
+MapPreview.java  gambar kecil peta yang dipilih di menu
+MenuScene.java   pemandangan bergerak di belakang menu
+WavyTitle.java   judul yang bergelombang
+HelpPanel.java   isi dialog Cara Bermain
 GameScreen.java  layar game: menyatukan HUD, kanvas, overlay, dan bilah status
 HudPanel.java    informasi pemain di atas kanvas
 HeartsBar.java   komponen buatan sendiri: energi berbentuk 5 hati
 OverlayPanel.java  layar jeda, kalah, dan menang di atas kanvas
+Confetti.java    satu potong confetti di layar menang
+GameButton.java  tombol berwarna
+RoundedPanel.java  kotak dengan sudut membulat
+EntityIcon.java  memakai gambar entity sebagai ikon
 GameState.java   enum keadaan permainan
 Theme.java       warna yang dipakai bersama
 GamePanel.java   kanvas game: game loop, daftar semua entity, dan keadaan permainan
@@ -19,6 +28,11 @@ Coin.java        koin yang bisa dikumpulkan (turunan Entity)
 Potion.java      ramuan pemulih energi, disimpan di inventory (turunan Entity)
 Enemy.java       musuh yang berpatroli (turunan Entity)
 ChaserEnemy.java musuh yang mengejar pemain (turunan Enemy)
+SlimeEnemy.java  musuh yang melompat ke arah acak (turunan Enemy)
+BatEnemy.java    musuh yang terbang miring dan memantul (turunan Enemy)
+GhostEnemy.java  musuh yang bergantian tampak dan memudar (turunan Enemy)
+FloatingText.java  tulisan yang melayang, misalnya "+10" (turunan Entity)
+Sparkle.java     percikan saat koin atau ramuan dipakai (turunan Entity)
 PathFinder.java  mencari jalan terpendek dengan BFS, dipakai ChaserEnemy
 MapLoader.java   membaca dan memeriksa file peta
 MapData.java     hasil membaca peta: petak dan posisi entity

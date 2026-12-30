@@ -3,7 +3,7 @@
 Game 2D sederhana yang dibuat dengan **Java Swing**, tanpa game engine.
 Repository ini adalah bahan belajar mata kuliah **Pemrograman Berorientasi Objek (PBO)**: ternyata Java juga bisa dipakai membuat game.
 
-![Tampilan terbaru](screenshots/tahap-11.png)
+![Tampilan terbaru](screenshots/tahap-12_ingame.png)
 
 ## Mulai dari sini
 1. [Persiapan: perangkat yang dibutuhkan](docs/persiapan.md)
@@ -18,6 +18,7 @@ Repository ini adalah bahan belajar mata kuliah **Pemrograman Berorientasi Objek
 10. [Tahap 09: Exception Handling](docs/tahap-09.md)
 11. [Tahap 10: Java Collections Framework](docs/tahap-10.md)
 12. [Tahap 11: Java GUI](docs/tahap-11.md)
+13. [Tahap 12: Pengembangan Game](docs/tahap-12.md)
 
 ## Menjalankan
 Jalankan dari folder utama repository, karena game membaca peta dari folder `maps`.
@@ -40,7 +41,7 @@ java -cp out game.Main
 | [09](docs/tahap-09.md) | 11 | Exception Handling | Sudah | Tersedia |
 | [10](docs/tahap-10.md) | 12 | Java Collections Framework | Sudah | Tersedia |
 | [11](docs/tahap-11.md) | 13 | Java GUI | Sudah | Tersedia |
-| 12 | 14 | Presentasi dan Review | Belum | Belum |
+| [12](docs/tahap-12.md) | - | Pengembangan Game (gabungan Pertemuan 08-13) | Sudah | Tersedia |
 
 ## Melihat kode per tahap
 Setiap tahap diberi Git tag.
