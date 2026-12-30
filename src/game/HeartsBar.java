@@ -3,7 +3,6 @@ package game;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import javax.swing.JComponent;
 
 // HeartsBar: komponen Swing buatan sendiri yang menampilkan energi sebagai 5 hati.
@@ -17,6 +16,10 @@ public class HeartsBar extends JComponent {
     private static final int HEART_H = 22;
     private static final int GAP = 5;
 
+    private static final int LOW_HALVES = 2; // satu hati atau kurang = berdetak sebagai peringatan
+    private static final int BEAT_TIME = 3;  // berganti ukuran setiap 3 kali penyegaran HUD
+
+    private int beat;   // penghitung untuk animasi berdetak
     private int halves; // jumlah SETENGAH hati yang terisi: 0 sampai 10
 
     public HeartsBar() {
@@ -38,6 +41,10 @@ public class HeartsBar extends JComponent {
             halves = newHalves;
             repaint();
         }
+        if (halves > 0 && halves <= LOW_HALVES) {
+            beat++; // method ini dipanggil HUD setiap 100 ms, jadi sekaligus dipakai sebagai detak
+            repaint();
+        }
     }
 
     // OVERRIDING paintComponent: dipanggil oleh Swing setiap kali komponen perlu digambar
@@ -45,12 +52,16 @@ public class HeartsBar extends JComponent {
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
         Graphics2D g2 = (Graphics2D) g.create(); // salinan, supaya pengaturan di sini tidak terbawa keluar
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); // tepi halus
+        Theme.smooth(g2);
 
         int y = (getHeight() - HEART_H) / 2;
         for (int i = 0; i < HEARTS; i++) {
             int x = i * (HEART_W + GAP);
             int filled = Math.max(0, Math.min(2, halves - i * 2)); // bagian hati ini: 0, 1, atau 2 setengah
+
+            if (halves > 0 && halves <= LOW_HALVES && beat / BEAT_TIME % 2 == 1) {
+                y = (getHeight() - HEART_H) / 2 - 3; // berdetak: semua hati melompat 3 piksel
+            }
 
             g2.setColor(Theme.EMPTY);
             fillHeart(g2, x, y);

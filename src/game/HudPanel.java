@@ -14,12 +14,13 @@ import javax.swing.JPanel;
 public class HudPanel extends JPanel {
 
     static final int HEIGHT_PX = 48;
+    private static final int ICON_SIZE = 34;
 
     private final GamePanel gamePanel; // sumber data yang ditampilkan
-    private final JLabel nameLabel = createLabel();
-    private final JLabel scoreLabel = createLabel();
-    private final JLabel coinLabel = createLabel();
-    private final JLabel potionLabel = createLabel();
+    private final JLabel nameLabel = createLabel(new Player("HUD", 0, 0, GamePanel.TILE_SIZE));
+    private final JLabel coinLabel = createLabel(new Coin(0, 0));
+    private final JLabel scoreLabel = createLabel(null);
+    private final JLabel potionLabel = createLabel(new Potion(0, 0));
     private final HeartsBar heartsBar = new HeartsBar();
 
     public HudPanel(GamePanel gamePanel) {
@@ -30,11 +31,11 @@ public class HudPanel extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 10)); // jarak kosong di kanan
 
         // FLOWLAYOUT menata komponen berurutan dari kiri, seperti kata dalam satu baris tulisan
-        JPanel info = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 14));
+        JPanel info = new JPanel(new FlowLayout(FlowLayout.LEFT, 18, 7));
         info.setOpaque(false); // tembus pandang, sehingga warna HudPanel yang terlihat
         info.add(nameLabel);
-        info.add(scoreLabel);
         info.add(coinLabel);
+        info.add(scoreLabel);
         info.add(potionLabel); // paling akhir, supaya petunjuknya tidak menggeser label lain
 
         add(info, BorderLayout.CENTER);
@@ -42,10 +43,14 @@ public class HudPanel extends JPanel {
         refresh();
     }
 
-    private static JLabel createLabel() {
+    // entity = gambar ikonnya, null = tanpa ikon
+    private static JLabel createLabel(Entity entity) {
         JLabel label = new JLabel();
+        if (entity != null) {
+            label.setIcon(new EntityIcon(entity, ICON_SIZE));
+        }
         label.setForeground(Theme.TEXT);
-        label.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
+        label.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
         return label;
     }
 
@@ -55,10 +60,9 @@ public class HudPanel extends JPanel {
         Player player = gamePanel.getPlayer();
         nameLabel.setText(player.getName());
         scoreLabel.setText("Skor: " + player.getScore());
-        coinLabel.setText("Koin: " + player.getItemCount(Player.ITEM_COIN)
-                + " dari " + gamePanel.getTotalCoins());
+        coinLabel.setText(player.getItemCount(Player.ITEM_COIN) + " / " + gamePanel.getTotalCoins());
 
-        String potionText = "Ramuan: " + player.getItemCount(Player.ITEM_POTION);
+        String potionText = "" + player.getItemCount(Player.ITEM_POTION); // "" + angka = angka menjadi teks
         if (player.canUseItem(Player.ITEM_POTION)) { // petunjuk hanya tampil jika ramuan memang bisa dipakai
             potionText += " (tekan SPASI / F)";
         }
