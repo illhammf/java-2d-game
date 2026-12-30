@@ -1,5 +1,7 @@
 package game; // class ini berada di folder (package) "game"
 
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import javax.swing.JFrame;       // JFrame = jendela aplikasi
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
@@ -41,8 +43,19 @@ public class Main {
         window.setResizable(false); // ukuran kanvas tetap, jadi jendela tidak boleh ditarik
 
         // Tahap 01 memasang GamePanel langsung ke jendela. Sekarang yang dipasang adalah wadah semua layar
-        ScreenManager screens = new ScreenManager(mapPath);
+        ScreenManager screens = new ScreenManager(mapPath, new ScoreBoard(ScoreBoard.DEFAULT_PATH));
         window.add(screens);
+        SoundPlayer.start();
+
+        // Menekan tombol X di tengah Pengambilan Nilai tetap harus tercatat, jadi ScreenManager diberi tahu
+        // sebelum program berakhir. WindowAdapter sama seperti KeyAdapter: isinya kosong, timpa yang perlu saja.
+        // Kurung kurawal setelah "new WindowAdapter()" membuat class turunan TANPA NAMA yang dipakai sekali di sini
+        window.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                screens.close();
+            }
+        });
 
         window.pack();                      // ukuran jendela = preferred size isinya + bingkai
         window.setVisible(true);            // jendela baru benar-benar muncul di sini

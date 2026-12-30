@@ -1,42 +1,94 @@
 package game;
 
 import java.awt.CardLayout;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
 // ScreenManager: wadah semua layar dan satu-satunya yang boleh berpindah layar.
 //
 // CARDLAYOUT menumpuk beberapa panel seperti setumpuk kartu: hanya satu yang terlihat, dan setiap
 // kartu punya nama. Semua kartu berukuran sama, jadi jendela tidak berubah ukuran saat berpindah
+//
+//   menu --Mulai--> mode --pilih--> game
+//     \--Papan Nilai--> scores
 public class ScreenManager extends JPanel {
 
     private static final String MENU = "menu";
+    private static final String MODE = "mode";
+    private static final String SCORES = "scores";
     private static final String GAME = "game";
 
     private final CardLayout cards = new CardLayout();
     private final MenuPanel menuPanel;
+    private final ModePanel modePanel;
+    private final ScorePanel scorePanel;
+    private final ScoreBoard scoreBoard;
     private GameScreen gameScreen; // null = tidak ada permainan yang berjalan
 
-    public ScreenManager(String initialMap) {
+    public ScreenManager(String initialMap, ScoreBoard scoreBoard) {
         setLayout(cards);
-        menuPanel = new MenuPanel(initialMap);
-        menuPanel.getStartButton().addActionListener(e -> startFromMenu());
+        this.scoreBoard = scoreBoard;
+        MenuScene scene = new MenuScene(); // satu pemandangan dipakai bersama oleh tiga layar
+        menuPanel = new MenuPanel(initialMap, scene);
+        modePanel = new ModePanel(scene);
+        scorePanel = new ScorePanel(scene, scoreBoard);
+
+        menuPanel.getStartButton().addActionListener(e -> showModes());
+        menuPanel.getScoreButton().addActionListener(e -> showScores());
+        menuPanel.getExitButton().addActionListener(e -> confirmExit());
+        modePanel.getGradedButton().addActionListener(e -> startFromMenu(GameMode.GRADED));
+        modePanel.getFunButton().addActionListener(e -> startFromMenu(GameMode.FUN));
+        modePanel.getBackButton().addActionListener(e -> showMenu());
+        scorePanel.getBackButton().addActionListener(e -> showMenu());
+
         add(menuPanel, MENU);
+        add(modePanel, MODE);
+        add(scorePanel, SCORES);
     }
 
     // Dipanggil setelah panel ini terpasang di jendela, karena getRootPane() mencari jendelanya
     public void showMenu() {
         closeGame();
-        cards.show(this, MENU);
-        menuPanel.startAnimation();
+        menuPanel.updateSoundButton();
+        showScene(MENU, menuPanel);
         // DEFAULT BUTTON: tombol yang ditekan saat pemain menekan Enter
         getRootPane().setDefaultButton(menuPanel.getStartButton());
         menuPanel.getNameField().requestFocusInWindow(); // langsung bisa mengetik nama, Enter tetap = Mulai
     }
 
-    private void startFromMenu() {
+    // Pertanyaan mode hanya muncul jika namanya sudah benar
+    private void showModes() {
         if (menuPanel.checkName()) {
-            startGame(menuPanel.getSettings());
+            modePanel.showSettings(menuPanel.getSettings());
+            showScene(MODE, modePanel);
+            // Tidak ada default button: pilihan ini menentukan nilai, jadi harus dipilih dengan sengaja
+            getRootPane().setDefaultButton(null);
+            modePanel.requestFocusInWindow();
         }
+    }
+
+    private void showScores() {
+        scorePanel.refresh();
+        showScene(SCORES, scorePanel);
+        getRootPane().setDefaultButton(scorePanel.getBackButton());
+        scorePanel.getBackButton().requestFocusInWindow();
+    }
+
+    // Hanya layar yang terlihat yang perlu bergerak
+    private void showScene(String card, ScenePanel panel) {
+        stopScenes();
+        cards.show(this, card);
+        panel.startAnimation();
+    }
+
+    private void stopScenes() {
+        menuPanel.stopAnimation();
+        modePanel.stopAnimation();
+        scorePanel.stopAnimation();
+    }
+
+    private void startFromMenu(GameMode mode) {
+        startGame(menuPanel.getSettings().withMode(mode));
     }
 
     // Tombol "Peta Berikutnya" hanya tampil jika peta berikutnya ada, tetapi null tetap diperiksa
@@ -47,13 +99,14 @@ public class ScreenManager extends JPanel {
         }
     }
 
-    // Dipakai oleh "Mulai", "Main Lagi", dan "Peta Berikutnya". Permainan baru = object baru, sehingga skor, energi, inventory,
-    // dan posisi musuh pasti kembali ke awal tanpa perlu mengatur ulang atributnya satu per satu
+    // Dipakai oleh pilihan mode, "Main Lagi", dan "Peta Berikutnya". Permainan baru = object baru, sehingga skor,
+    // energi, inventory, dan posisi musuh pasti kembali ke awal tanpa perlu mengatur ulang atributnya satu per satu
     private void startGame(GameSettings settings) {
         closeGame();
-        menuPanel.stopAnimation();     // menu tidak terlihat, jadi tidak perlu terus digambar
+        stopScenes();
         menuPanel.selectMap(settings.getMapPath()); // saat kembali ke menu, peta terakhir yang terpilih
-        gameScreen = new GameScreen(settings, e -> startNext(settings), e -> startGame(settings), e -> showMenu());
+        gameScreen = new GameScreen(settings, scoreBoard, e -> startNext(settings), e -> startGame(settings),
+                e -> showMenu());
         add(gameScreen, GAME);
         cards.show(this, GAME);
         // Tanpa ini, Enter di tengah permainan tetap menekan tombol Mulai yang sedang tersembunyi
@@ -65,9 +118,30 @@ public class ScreenManager extends JPanel {
     // object-nya menjadi kandidat garbage collector (Tahap 06)
     private void closeGame() {
         if (gameScreen != null) {
-            gameScreen.stop();
+            gameScreen.stop(); // sekaligus mencatat hasilnya jika permainan belum selesai
             remove(gameScreen);
             gameScreen = null;
+        }
+    }
+
+    private void confirmExit() {
+        int answer = JOptionPane.showConfirmDialog(this, "Yakin ingin keluar dari game?", "Keluar",
+                JOptionPane.YES_NO_OPTION);
+        if (answer == JOptionPane.YES_OPTION) {
+            close();
+            System.exit(0); // menghentikan program beserta semua thread-nya
+        }
+    }
+
+    // Kesempatan terakhir sebelum program berakhir. Setelah ini, hasil yang belum masuk file hilang selamanya,
+    // jadi selama penyimpanannya gagal, pemain ditanya apakah ingin mencoba lagi
+    public void close() {
+        closeGame();
+        int answer = JOptionPane.YES_OPTION;
+        while (!scoreBoard.save() && answer == JOptionPane.YES_OPTION) {
+            answer = JOptionPane.showConfirmDialog(this, "Ada nilai yang BELUM tersimpan.\nTutup "
+                    + scoreBoard.getPath() + " di Excel, lalu pilih Yes untuk mencoba lagi.",
+                    "Papan nilai", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         }
     }
 }

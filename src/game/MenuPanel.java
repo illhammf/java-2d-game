@@ -4,8 +4,6 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import javax.swing.BorderFactory;
@@ -16,13 +14,14 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
-import javax.swing.Timer;
 
 // MenuPanel: kartu "menu", layar pertama yang dilihat pemain
-public class MenuPanel extends JPanel {
+public class MenuPanel extends ScenePanel {
 
-    private static final int FRAME_DELAY = 25; // milidetik, sekitar 40 gambar per detik
     private static final int MAX_NAME = 30;    // huruf
+    // REGEX = pola teks. Artinya: diawali huruf (\\p{L}), lalu boleh huruf, angka, spasi, titik, petik, dan tanda hubung.
+    // Titik koma ditolak karena menjadi pemisah kolom di file papan nilai
+    private static final String NAME_PATTERN = "\\p{L}[\\p{L}0-9 .'-]*";
     private static final double HEART_ENERGY = 20; // energi satu hati, untuk keterangan level
 
     private final JTextField nameField = new JTextField(); // kotak isian satu baris
@@ -31,18 +30,17 @@ public class MenuPanel extends JPanel {
     // Isinya langsung dari enum: values() mengembalikan array semua pilihan, sesuai urutan penulisannya
     private final JComboBox<Difficulty> levelBox = new JComboBox<>(Difficulty.values());
     private final JButton startButton = new GameButton("Mulai", Theme.BUTTON_MAIN);
+    private final JButton scoreButton = new GameButton("Papan Nilai", Theme.BUTTON);
+    private final JButton soundButton = new GameButton("Suara: Nyala", Theme.BUTTON);
+    private final JButton exitButton = new GameButton("Keluar", Theme.BUTTON);
     private final MapPreview preview = new MapPreview();
     private final JLabel infoLabel = createLabel("", 13);
     private final JLabel levelLabel = createLabel("", 13);
-
+    private final JLabel timeLabel = createLabel("", 13);
     private final WavyTitle title = new WavyTitle("Java 2D Game", GameScreen.WIDTH_PX, 100);
-    private final MenuScene scene = new MenuScene();
-    private final Timer animationTimer = new Timer(FRAME_DELAY, e -> animate());
 
-    public MenuPanel(String initialMap) {
-        super(new BorderLayout());
-        // Ukurannya sama dengan layar game, supaya jendela tidak berubah ukuran saat berpindah layar
-        setPreferredSize(new Dimension(GameScreen.WIDTH_PX, GameScreen.HEIGHT_PX));
+    public MenuPanel(String initialMap, MenuScene scene) {
+        super(new BorderLayout(), scene);
         setBorder(BorderFactory.createEmptyBorder(16, 0, 110, 0)); // ruang di bawah untuk pemain yang berlari
 
         Font inputFont = new Font(Font.SANS_SERIF, Font.PLAIN, 15);
@@ -62,35 +60,35 @@ public class MenuPanel extends JPanel {
 
         // EVENT HANDLING: Swing memanggil kode kita saat sesuatu terjadi, bukan kita yang terus memeriksa.
         // Lambda "e -> ..." adalah isi dari ActionListener.actionPerformed(ActionEvent e).
-        // Tombol Mulai dipasangi listener oleh ScreenManager, karena ia yang berpindah layar
+        // Tombol Mulai, Papan Nilai, dan Keluar dipasangi listener oleh ScreenManager, karena ia yang berpindah layar
         JButton helpButton = new GameButton("Cara Bermain", Theme.BUTTON);
         helpButton.addActionListener(e -> showHelp());
-        JButton exitButton = new GameButton("Keluar", Theme.BUTTON);
-        exitButton.addActionListener(e -> confirmExit());
-
-        JPanel smallButtons = new JPanel(new GridLayout(1, 2, 10, 0)); // dua tombol bersebelahan
-        smallButtons.setOpaque(false);
-        smallButtons.add(helpButton);
-        smallButtons.add(exitButton);
+        soundButton.addActionListener(e -> {
+            SoundPlayer.toggle();
+            updateSoundButton();
+        });
 
         // GRIDLAYOUT(0, 1): satu kolom dengan jumlah baris mengikuti isinya, semua kotak berukuran sama
-        JPanel form = new JPanel(new GridLayout(0, 1, 0, 14));
+        JPanel form = new JPanel(new GridLayout(0, 1, 0, 9));
         form.setOpaque(false);
         form.add(createRow("Nama", nameField));
         form.add(createRow("Peta", mapBox));
         form.add(createRow("Level", levelBox));
         form.add(startButton);
-        form.add(smallButtons);
+        form.add(createButtonPair(scoreButton, soundButton));
+        form.add(createButtonPair(helpButton, exitButton));
 
-        JPanel infoLines = new JPanel(new GridLayout(2, 1, 0, 2));
+        JPanel infoLines = new JPanel(new GridLayout(3, 1));
         infoLines.setOpaque(false);
         infoLines.add(infoLabel);
         infoLines.add(levelLabel);
+        infoLines.add(timeLabel);
 
-        JPanel mapInfo = new JPanel(new BorderLayout(0, 10));
+        // Pratinjau di NORTH, supaya tingginya tetap. Komponen di CENTER ditarik mengisi sisa ruang dan gambarnya melar
+        JPanel mapInfo = new JPanel(new BorderLayout(0, 6));
         mapInfo.setOpaque(false);
-        mapInfo.add(preview, BorderLayout.CENTER);
-        mapInfo.add(infoLines, BorderLayout.SOUTH);
+        mapInfo.add(preview, BorderLayout.NORTH);
+        mapInfo.add(infoLines, BorderLayout.CENTER);
 
         JPanel box = new RoundedPanel(new BorderLayout(24, 0), 24);
         box.add(mapInfo, BorderLayout.WEST);
@@ -113,6 +111,14 @@ public class MenuPanel extends JPanel {
         row.add(label, BorderLayout.WEST);
         row.add(input, BorderLayout.CENTER);
         return row;
+    }
+
+    private static JPanel createButtonPair(JButton left, JButton right) {
+        JPanel pair = new JPanel(new GridLayout(1, 2, 10, 0)); // dua tombol bersebelahan
+        pair.setOpaque(false);
+        pair.add(left);
+        pair.add(right);
+        return pair;
     }
 
     private static JLabel createLabel(String text, int fontSize) {
@@ -148,6 +154,17 @@ public class MenuPanel extends JPanel {
         }
         levelLabel.setText("+" + level.getExtraChasers() + " pengejar. Tersentuh musuh: -"
                 + level.getDamage() / HEART_ENERGY + " hati");
+        timeLabel.setText("Waktu " + Clock.format(panel.getClock().getSecondsLeft())
+                + ". Pohon tambahan: " + level.getTreePercent() + "%");
+    }
+
+    // Suara bisa juga dimatikan dengan tombol M di tengah permainan, jadi tulisannya diperbarui saat menu dibuka
+    public void updateSoundButton() {
+        if (SoundPlayer.isEnabled()) {
+            soundButton.setText("Suara: Nyala");
+        } else {
+            soundButton.setText("Suara: Mati");
+        }
     }
 
     // VALIDASI isian: nama dipakai di layar nilai, jadi tidak boleh kosong. Pesannya tampil di menu,
@@ -158,6 +175,8 @@ public class MenuPanel extends JPanel {
             setInfo("Isi namamu dulu sebelum mulai", Theme.ERROR);
         } else if (name.length() > MAX_NAME) {
             setInfo("Nama paling panjang " + MAX_NAME + " huruf", Theme.ERROR);
+        } else if (!name.matches(NAME_PATTERN)) {
+            setInfo("Nama diawali huruf, tanpa simbol seperti ; < =", Theme.ERROR);
         } else {
             return true;
         }
@@ -170,26 +189,16 @@ public class MenuPanel extends JPanel {
         infoLabel.setForeground(color);
     }
 
-    // ---- ANIMASI: Swing Timer hanya berjalan selama menu terlihat ----
-    public void startAnimation() { animationTimer.start(); }
-    public void stopAnimation() { animationTimer.stop(); }
-
-    private void animate() {
-        scene.update();
-        title.nextFrame();
-        repaint();
-    }
-
+    // OVERRIDING: selain pemandangan, judulnya juga bergerak
     @Override
-    protected void paintComponent(Graphics g) {
-        super.paintComponent(g);
-        Graphics2D g2 = (Graphics2D) g.create();
-        Theme.smooth(g2);
-        scene.draw(g2);
-        g2.dispose();
+    protected void animate() {
+        title.nextFrame();
+        super.animate();
     }
 
     public JButton getStartButton() { return startButton; }
+    public JButton getScoreButton() { return scoreButton; }
+    public JButton getExitButton() { return exitButton; }
 
     public JTextField getNameField() { return nameField; }
 
@@ -209,13 +218,5 @@ public class MenuPanel extends JPanel {
     // JOPTIONPANE: dialog siap pakai. "this" = komponen induk, supaya dialog muncul di tengah jendela
     private void showHelp() {
         JOptionPane.showMessageDialog(this, new HelpPanel(), "Cara Bermain", JOptionPane.PLAIN_MESSAGE);
-    }
-
-    private void confirmExit() {
-        int answer = JOptionPane.showConfirmDialog(this, "Yakin ingin keluar dari game?", "Keluar",
-                JOptionPane.YES_NO_OPTION);
-        if (answer == JOptionPane.YES_OPTION) {
-            System.exit(0); // menghentikan program beserta semua thread-nya
-        }
     }
 }

@@ -1,5 +1,8 @@
 # hasil kompilasi tidak perlu di-push
 out/
 
+# papan nilai berisi nama mahasiswa, jadi tidak boleh ikut ter-push
+hasil/
+
 # file yang dihasilkan oleh editor
 CLAUDE.md
