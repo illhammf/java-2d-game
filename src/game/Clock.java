@@ -4,7 +4,8 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
 
-// Clock: jam weker yang menghitung mundur sisa waktu. Wajahnya ikut berubah: tenang, cemas, lalu panik.
+// Clock: jam weker yang mencatat waktu bermain. Jika ada batas waktu, ia menghitung mundur dan wajahnya
+// ikut berubah: tenang, cemas, lalu panik. Tanpa batas waktu, ia hanya mencatat waktu yang terpakai.
 //
 // Ia turunan Entity supaya bisa memakai wave dan EntityIcon, tetapi TIDAK dimasukkan ke daftar entity.
 // Tempatnya di layar, bukan di dalam peta, sehingga tidak ikut bergeser bersama kamera.
@@ -17,52 +18,68 @@ public class Clock extends Entity {
     private static final Color CALM = new Color(120, 205, 95);
     private static final Color WORRIED = new Color(250, 185, 50);
 
-    private final int totalFrames;
-    private int framesLeft;
+    private final int limitFrames; // 0 = tanpa batas waktu
+    private int framesUsed;
 
-    public Clock(int seconds) {
+    // limitSeconds = GameSettings.NO_TIME_LIMIT berarti tanpa batas waktu
+    public Clock(int limitSeconds) {
         super(0, 0, GamePanel.TILE_SIZE, 0, 0, 0, 0);
-        totalFrames = seconds * GamePanel.FPS;
-        framesLeft = totalFrames;
+        limitFrames = limitSeconds * GamePanel.FPS;
     }
 
-    // OVERRIDING: jam tidak bergerak, yang berubah adalah sisa waktunya
+    // Jam yang waktunya sudah habis, untuk ikon di OverlayPanel
+    static Clock createFinished() {
+        Clock clock = new Clock(1);
+        clock.framesUsed = clock.limitFrames;
+        return clock;
+    }
+
+    // OVERRIDING: jam tidak bergerak, yang berubah adalah waktunya
     @Override
     public void update(TileMap map) {
-        if (framesLeft == 0) {
+        if (isTimeUp()) {
             return;
         }
-        framesLeft--;
-        if (isPanicking() && framesLeft > 0 && framesLeft % GamePanel.FPS == 0) {
+        framesUsed++;
+        if (isPanicking() && !isTimeUp() && getFramesLeft() % GamePanel.FPS == 0) {
             SoundPlayer.play(Sound.TICK);
         }
     }
 
+    public boolean hasLimit() {
+        return limitFrames > 0;
+    }
+
+    private int getFramesLeft() {
+        return limitFrames - framesUsed;
+    }
+
+    // Tanpa batas waktu, ketiga method di bawah selalu false: && berhenti begitu hasLimit() bernilai false
     public boolean isTimeUp() {
-        return framesLeft == 0;
+        return hasLimit() && getFramesLeft() <= 0;
     }
 
     public boolean isPanicking() {
-        return framesLeft <= PANIC_SECONDS * GamePanel.FPS;
+        return hasLimit() && getFramesLeft() <= PANIC_SECONDS * GamePanel.FPS;
     }
 
     // Sisa waktu tinggal seperempat
     private boolean isWorried() {
-        return framesLeft * 4 <= totalFrames;
+        return hasLimit() && getFramesLeft() * 4 <= limitFrames;
     }
 
     // Dibulatkan KE ATAS, supaya angka 0 baru muncul saat waktunya benar-benar habis
     public int getSecondsLeft() {
-        return (framesLeft + GamePanel.FPS - 1) / GamePanel.FPS;
+        return (getFramesLeft() + GamePanel.FPS - 1) / GamePanel.FPS;
     }
 
     public int getSecondsUsed() {
-        return (totalFrames - framesLeft) / GamePanel.FPS;
+        return framesUsed / GamePanel.FPS;
     }
 
     // Seberapa jauh detik ini sudah berjalan: 0 = baru berganti angka, mendekati 1 = hampir berganti lagi
     double getSecondProgress() {
-        return 1 - (framesLeft - 1) % GamePanel.FPS / (double) GamePanel.FPS;
+        return 1 - (getFramesLeft() - 1) % GamePanel.FPS / (double) GamePanel.FPS;
     }
 
     Color getColor() {
@@ -113,8 +130,10 @@ public class Clock extends Entity {
         g2.setColor(new Color(130, 115, 105));
         g2.fillOval(6, 8, 36, 36);
         g2.setColor(getColor());
-        if (totalFrames > 0) {
-            g2.fillArc(6, 8, 36, 36, 90, 360 * framesLeft / totalFrames);
+        if (hasLimit()) {
+            g2.fillArc(6, 8, 36, 36, 90, 360 * getFramesLeft() / limitFrames);
+        } else {
+            g2.fillOval(6, 8, 36, 36);
         }
         g2.setColor(new Color(255, 250, 235));
         g2.fillOval(10, 12, 28, 28);

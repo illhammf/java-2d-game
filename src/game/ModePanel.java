@@ -1,12 +1,9 @@
 package game;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
-import java.awt.LayoutManager;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -24,7 +21,6 @@ public class ModePanel extends ScenePanel {
 
     public ModePanel(MenuScene scene) {
         super(new GridBagLayout(), scene); // satu komponen tepat di tengah
-        playerLabel.putClientProperty("html.disable", true); // alasannya sama seperti di OverlayPanel
 
         // Ruang kosong di kiri dan kanan: pada layar berskala 125%, teks bisa sedikit lebih lebar dari perkiraan Swing
         playerLabel.setBorder(BorderFactory.createEmptyBorder(0, 30, 0, 30));
@@ -60,19 +56,6 @@ public class ModePanel extends ScenePanel {
         option.add(button, BorderLayout.CENTER);
         option.add(texts, BorderLayout.SOUTH);
         return option;
-    }
-
-    private static JPanel createPanel(LayoutManager layout) {
-        JPanel panel = new JPanel(layout);
-        panel.setOpaque(false);
-        return panel;
-    }
-
-    private static JLabel createLabel(String text, int fontSize, Color color) {
-        JLabel label = new JLabel(text, JLabel.CENTER);
-        label.setFont(new Font(Font.SANS_SERIF, Font.BOLD, fontSize));
-        label.setForeground(color);
-        return label;
     }
 
     // Menampilkan pilihan dari menu, supaya salah nama atau salah level ketahuan SEBELUM permainan dimulai

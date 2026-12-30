@@ -91,13 +91,18 @@ public class GameScreen extends JPanel {
         bar.setBorder(BorderFactory.createEmptyBorder(2, 16, 4, 16));
         bar.add(firstLine);
         bar.add(createStatusLabel("Gerak: WASD / panah   |   Serang: SPASI   |   "
-                + "Ramuan: 1 Hati, 2 Kilat, 3 Tameng   |   Jeda: P / ESC", Theme.TEXT));
+                + "Ramuan: " + PotionType.HEAL.getKey() + " Hati, " + PotionType.SPEED.getKey() + " Kilat, "
+                + PotionType.SHIELD.getKey() + " Tameng   |   Jeda: P / ESC", Theme.TEXT));
         return bar;
     }
 
     private String getGameInfo() {
+        String time = "Tanpa batas waktu";
+        if (settings.getTimeLimit() != GameSettings.NO_TIME_LIMIT) {
+            time = "Batas waktu " + Clock.format(settings.getTimeLimit());
+        }
         return "Peta " + MapList.getName(settings.getMapPath()) + "   |   Level " + settings.getDifficulty()
-                + "   |   " + settings.getMode();
+                + "   |   " + settings.getMode() + "   |   " + time;
     }
 
     private static JLabel createStatusLabel(String text, Color color) {
@@ -133,7 +138,7 @@ public class GameScreen extends JPanel {
         Player player = gamePanel.getPlayer();
         scoreBoard.add(new ScoreEntry(player.getName(), player.getScore(), settings.getDifficulty(),
                 MapList.getName(settings.getMapPath()), gamePanel.getState().getResult(),
-                gamePanel.getClock().getSecondsUsed()));
+                gamePanel.getClock().getSecondsUsed(), settings.getTimeLimit()));
         scoreBoard.save();
     }
 

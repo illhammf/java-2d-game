@@ -38,7 +38,7 @@ public class OverlayPanel extends JPanel {
     private final EntityIcon pausedIcon = new EntityIcon(new SlimeEnemy(0, 0), ICON_SIZE);
     private final EntityIcon winIcon;
     private final EntityIcon loseIcon;
-    private final EntityIcon timeUpIcon = new EntityIcon(new Clock(0), ICON_SIZE); // jam yang waktunya sudah habis
+    private final EntityIcon timeUpIcon = new EntityIcon(Clock.createFinished(), ICON_SIZE); // jam yang waktunya sudah habis
     private EntityIcon currentIcon = pausedIcon;
 
     private final List<Confetti> confetti = new ArrayList<>(); // kosong = tidak ada confetti

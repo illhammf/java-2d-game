@@ -10,9 +10,9 @@ import java.time.format.DateTimeFormatter;
 public class ScoreEntry implements Comparable<ScoreEntry> {
 
     // File CSV: satu baris per hasil, kolomnya dipisah titik koma. Excel berbahasa Indonesia langsung mengenalinya
-    static final String HEADER = "Nama;Nilai;Level;Peta;Hasil;Waktu (detik);Tanggal";
+    static final String HEADER = "Nama;Nilai;Level;Peta;Hasil;Waktu (detik);Batas (detik);Tanggal";
     private static final String SEPARATOR = ";";
-    private static final int COLUMN_COUNT = 7;
+    private static final int COLUMN_COUNT = 8;
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private final String name;
@@ -21,22 +21,25 @@ public class ScoreEntry implements Comparable<ScoreEntry> {
     private final String mapName;
     private final String result; // Menang, Kalah, Waktu habis, atau Berhenti
     private final int seconds;   // waktu yang terpakai
+    private final int timeLimit; // batas waktunya, 0 = tanpa batas. Tanpa ini, hasil yang waktunya berbeda tampak setara
     private final String date;
 
     // Untuk hasil baru: tanggalnya diisi waktu sekarang
-    public ScoreEntry(String name, int score, Difficulty level, String mapName, String result, int seconds) {
-        this(name, score, level, mapName, result, seconds, LocalDateTime.now().format(DATE_FORMAT));
+    public ScoreEntry(String name, int score, Difficulty level, String mapName, String result, int seconds,
+                      int timeLimit) {
+        this(name, score, level, mapName, result, seconds, timeLimit, LocalDateTime.now().format(DATE_FORMAT));
     }
 
     // Private: hanya dipakai constructor di atas dan fromLine
     private ScoreEntry(String name, int score, Difficulty level, String mapName, String result, int seconds,
-                       String date) {
+                       int timeLimit, String date) {
         this.name = name;
         this.score = score;
         this.level = level;
         this.mapName = mapName;
         this.result = result;
         this.seconds = seconds;
+        this.timeLimit = timeLimit;
         this.date = date;
     }
 
@@ -46,12 +49,13 @@ public class ScoreEntry implements Comparable<ScoreEntry> {
     public String getMapName() { return mapName; }
     public String getResult() { return result; }
     public int getSeconds() { return seconds; }
+    public int getTimeLimit() { return timeLimit; }
     public String getDate() { return date; }
 
     // Object -> satu baris teks. Titik koma di dalam nama peta diganti, karena akan terbaca sebagai batas kolom
     public String toLine() {
         return String.join(SEPARATOR, name.replace(SEPARATOR, ","), String.valueOf(score), level.toString(),
-                mapName.replace(SEPARATOR, ","), result, String.valueOf(seconds), date);
+                mapName.replace(SEPARATOR, ","), result, String.valueOf(seconds), String.valueOf(timeLimit), date);
     }
 
     // Satu baris teks -> object. Melempar IllegalArgumentException jika isinya tidak sesuai, misalnya karena
@@ -63,7 +67,7 @@ public class ScoreEntry implements Comparable<ScoreEntry> {
             throw new IllegalArgumentException("Jumlah kolom " + parts.length + ", seharusnya " + COLUMN_COUNT);
         }
         return new ScoreEntry(parts[0], Integer.parseInt(parts[1]), Difficulty.fromLabel(parts[2]), parts[3],
-                parts[4], Integer.parseInt(parts[5]), parts[6]);
+                parts[4], Integer.parseInt(parts[5]), Integer.parseInt(parts[6]), parts[7]);
     }
 
     // Aturan urutan: nilai terbesar dulu. Jika sama, level tersulit dulu. Jika masih sama, yang tercepat dulu.

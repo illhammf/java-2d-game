@@ -18,8 +18,9 @@ import javax.swing.table.DefaultTableModel;
 // ScorePanel: layar papan nilai
 public class ScorePanel extends ScenePanel {
 
-    private static final String[] COLUMNS = {"No", "Nama", "Nilai", "Level", "Peta", "Hasil", "Waktu", "Tanggal"};
-    private static final int[] COLUMN_WIDTHS = {32, 150, 44, 88, 120, 84, 50, 116};
+    private static final String[] COLUMNS = {"No", "Nama", "Nilai", "Level", "Peta", "Hasil", "Waktu", "Batas",
+            "Tanggal"};
+    private static final int[] COLUMN_WIDTHS = {30, 130, 42, 84, 118, 78, 46, 46, 116};
 
     private static final int TABLE_WIDTH = 690;
     private static final int TABLE_HEIGHT = 370;
@@ -83,7 +84,8 @@ public class ScorePanel extends ScenePanel {
             List<ScoreEntry> entries = board.load();
             for (ScoreEntry e : entries) {
                 model.addRow(new Object[]{model.getRowCount() + 1, e.getName(), e.getScore(), e.getLevel(),
-                        e.getMapName(), e.getResult(), Clock.format(e.getSeconds()), e.getDate()});
+                        e.getMapName(), e.getResult(), Clock.format(e.getSeconds()), formatLimit(e.getTimeLimit()),
+                        e.getDate()});
             }
             showInfo(entries.size() + " hasil, tersimpan di " + board.getPath(), Theme.TEXT);
         } catch (IOException e) {
@@ -97,6 +99,13 @@ public class ScorePanel extends ScenePanel {
         } else if (board.getSkippedLines() > 0) {
             showInfo(board.getSkippedLines() + " baris di " + board.getPath() + " rusak dan dilewati", Theme.ERROR);
         }
+    }
+
+    private static String formatLimit(int seconds) {
+        if (seconds == GameSettings.NO_TIME_LIMIT) {
+            return "bebas";
+        }
+        return Clock.format(seconds);
     }
 
     private void showInfo(String text, Color color) {

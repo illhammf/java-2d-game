@@ -90,7 +90,7 @@ public class GamePanel extends JPanel implements Runnable {
         addChasers(difficulty, freeTiles);
         entities.add(player);
 
-        clock = new Clock(totalCoins * difficulty.getSecondsPerCoin());
+        clock = new Clock(settings.getTimeLimit());
         clockBadge = new ClockBadge(clock);
         minimap = new Minimap(tileMap);
     }
@@ -253,7 +253,7 @@ public class GamePanel extends JPanel implements Runnable {
             addEffects();     // tulisan dan percikan yang baru muncul
             removeEntities(); // keluarkan entity yang sudah selesai dari daftar
             clock.nextFrame();
-            clock.update(tileMap); // waktu hanya berjalan di sini, jadi otomatis berhenti saat dijeda
+            clock.update(tileMap); // hanya dipanggil di sini, jadi waktunya otomatis berhenti saat dijeda
             checkResult();    // kalah, menang, atau waktu habis?
         } else {
             keys.takePotionRequest(); // dibuang, supaya tombol yang ditekan saat jeda tidak bekerja setelah lanjut
@@ -372,10 +372,12 @@ public class GamePanel extends JPanel implements Runnable {
         minimap.draw(layer, entities, player, new Rectangle(getCameraX(), getCameraY(), WIDTH_PX, HEIGHT_PX));
         layer.dispose();
 
-        layer = createLayer(g2, clockBadge.getArea());
-        clockBadge.draw(layer);
-        layer.dispose();
-        clockBadge.drawCountdown(g2);
+        if (clock.hasLimit()) { // tanpa batas waktu, jamnya tidak ditampilkan
+            layer = createLayer(g2, clockBadge.getArea());
+            clockBadge.draw(layer);
+            layer.dispose();
+            clockBadge.drawCountdown(g2);
+        }
     }
 
     // Lapisan gambar untuk satu kotak informasi. Jika pemain berada di bawah kotak itu, lapisannya dibuat

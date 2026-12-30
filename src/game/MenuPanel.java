@@ -36,7 +36,7 @@ public class MenuPanel extends ScenePanel {
     private final MapPreview preview = new MapPreview();
     private final JLabel infoLabel = createLabel("", 13);
     private final JLabel levelLabel = createLabel("", 13);
-    private final JLabel timeLabel = createLabel("", 13);
+    private final JLabel treeLabel = createLabel("", 13);
     private final WavyTitle title = new WavyTitle("Java 2D Game", GameScreen.WIDTH_PX, 100);
 
     public MenuPanel(String initialMap, MenuScene scene) {
@@ -82,7 +82,7 @@ public class MenuPanel extends ScenePanel {
         infoLines.setOpaque(false);
         infoLines.add(infoLabel);
         infoLines.add(levelLabel);
-        infoLines.add(timeLabel);
+        infoLines.add(treeLabel);
 
         // Pratinjau di NORTH, supaya tingginya tetap. Komponen di CENTER ditarik mengisi sisa ruang dan gambarnya melar
         JPanel mapInfo = new JPanel(new BorderLayout(0, 6));
@@ -154,8 +154,7 @@ public class MenuPanel extends ScenePanel {
         }
         levelLabel.setText("+" + level.getExtraChasers() + " pengejar. Tersentuh musuh: -"
                 + level.getDamage() / HEART_ENERGY + " hati");
-        timeLabel.setText("Waktu " + Clock.format(panel.getClock().getSecondsLeft())
-                + ". Pohon tambahan: " + level.getTreePercent() + "%");
+        treeLabel.setText("Pohon tambahan: " + level.getTreePercent() + "%");
     }
 
     // Suara bisa juga dimatikan dengan tombol M di tengah permainan, jadi tulisannya diperbarui saat menu dibuka

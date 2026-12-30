@@ -1,13 +1,16 @@
 package game;
 
+import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.LayoutManager;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 
-// ScenePanel: CLASS INDUK untuk semua layar yang berlatar pemandangan bergerak (menu, pilihan mode, papan nilai).
+// ScenePanel: CLASS INDUK untuk semua layar yang berlatar pemandangan bergerak (menu, mode, waktu, papan nilai).
 // Alasannya sama dengan Entity di Tahap 07: ukuran, animasi, dan latar yang sama cukup ditulis sekali
 public abstract class ScenePanel extends JPanel {
 
@@ -40,5 +43,22 @@ public abstract class ScenePanel extends JPanel {
         Theme.smooth(g2);
         scene.draw(g2);
         g2.dispose();
+    }
+
+    // ---- Pembantu untuk menyusun isi layar. PROTECTED STATIC: bisa langsung dipakai semua turunan ----
+
+    // Panel tembus pandang, untuk mengatur letak komponen tanpa menutupi latarnya
+    protected static JPanel createPanel(LayoutManager layout) {
+        JPanel panel = new JPanel(layout);
+        panel.setOpaque(false);
+        return panel;
+    }
+
+    protected static JLabel createLabel(String text, int fontSize, Color color) {
+        JLabel label = new JLabel(text, JLabel.CENTER);
+        label.setFont(new Font(Font.SANS_SERIF, Font.BOLD, fontSize));
+        label.setForeground(color);
+        label.putClientProperty("html.disable", true); // alasannya sama seperti di OverlayPanel
+        return label;
     }
 }
