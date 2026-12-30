@@ -4,7 +4,9 @@ Folder game (package game)
 
 Main.java        titik awal program, membuat jendela
 ScreenManager.java  berpindah antara menu dan game
-MenuPanel.java   layar menu: pilihan peta dan tombol
+MenuPanel.java   layar menu: nama, pilihan peta, level, dan tombol
+GameSettings.java  nama, peta, dan level yang dipilih di menu
+Difficulty.java  enum level beserta angka kesulitannya
 MapChoice.java   satu pilihan peta di menu
 MapList.java     daftar semua peta dan urutannya
 MapPreview.java  gambar kecil peta yang dipilih di menu
@@ -21,25 +23,27 @@ RoundedPanel.java  kotak dengan sudut membulat
 EntityIcon.java  memakai gambar entity sebagai ikon
 GameState.java   enum keadaan permainan
 Theme.java       warna yang dipakai bersama
-GamePanel.java   kanvas game: game loop, daftar semua entity, dan keadaan permainan
-Entity.java      class induk: posisi, ukuran, hitbox, gerak, dan perilaku bawaan
-Player.java      pemain: nama, skor, energi, jeda kebal, inventory (turunan Entity)
+GamePanel.java   kanvas game: game loop, kamera, daftar semua entity, dan keadaan permainan
+Entity.java      class induk: posisi, ukuran, hitbox, gerak, animasi, dan perilaku bawaan
+Player.java      pemain: nama, nilai, energi, pedang, inventory (turunan Entity)
 Coin.java        koin yang bisa dikumpulkan (turunan Entity)
-Potion.java      ramuan pemulih energi, disimpan di inventory (turunan Entity)
-Enemy.java       musuh yang berpatroli (turunan Entity)
+Potion.java      ramuan yang disimpan di inventory (turunan Entity)
+PotionType.java  enum jenis ramuan: Hati, Kilat, Tameng
+Enemy.java       musuh yang berpatroli, punya nyawa (turunan Entity)
 ChaserEnemy.java musuh yang mengejar pemain (turunan Enemy)
 SlimeEnemy.java  musuh yang melompat ke arah acak (turunan Enemy)
 BatEnemy.java    musuh yang terbang miring dan memantul (turunan Enemy)
 GhostEnemy.java  musuh yang bergantian tampak dan memudar (turunan Enemy)
 FloatingText.java  tulisan yang melayang, misalnya "+10" (turunan Entity)
 Sparkle.java     percikan saat koin atau ramuan dipakai (turunan Entity)
-PathFinder.java  mencari jalan terpendek dengan BFS, dipakai ChaserEnemy
+PathFinder.java  mencari jalan terpendek dan petak yang bisa didatangi dengan BFS
+RandomTiles.java petak kosong yang diacak, untuk koin dan pengejar tambahan
 MapLoader.java   membaca dan memeriksa file peta
 MapData.java     hasil membaca peta: petak dan posisi entity
 EntitySpawn.java simbol dan posisi satu entity di file peta
 MapFormatException.java  kesalahan isi file peta, dengan nomor baris
 TileMap.java     data peta, gambar peta, dan pemeriksaan petak padat
-KeyHandler.java  mencatat tombol arah, ramuan (SPASI atau F), dan jeda (P atau ESC)
+KeyHandler.java  mencatat tombol arah, pedang (SPASI), ramuan (1, 2, 3), dan jeda (P atau ESC)
 
 Folder demo (package demo), tidak dipakai oleh game
 MemoryDemo.java  bukti konsep memori di terminal (Tahap 06)
