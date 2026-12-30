@@ -127,13 +127,16 @@ public class Player extends Entity {
         return inventory.getOrDefault(item, 0);
     }
 
-    // Memakai satu item. Mengembalikan false, dan itemnya TIDAK berkurang, jika tidak ada gunanya:
-    // pemain sudah kalah, item habis, energi penuh, atau item itu memang tidak bisa dipakai (koin)
+    // Item tidak bisa dipakai jika pemain sudah kalah, item habis, energi penuh, atau item itu bukan ramuan.
+    // Dipakai oleh useItem DAN petunjuk di HUD, supaya aturannya hanya ditulis sekali
+    public boolean canUseItem(String item) {
+        return alive && getItemCount(item) > 0
+                && ITEM_POTION.equals(item) && energy < MAX_ENERGY; // equals, bukan == (Tahap 06)
+    }
+
+    // Memakai satu item. Mengembalikan false, dan itemnya TIDAK berkurang, jika tidak ada gunanya
     public boolean useItem(String item) {
-        if (!alive || getItemCount(item) == 0) {
-            return false;
-        }
-        if (!ITEM_POTION.equals(item) || energy >= MAX_ENERGY) { // equals, bukan == (Tahap 06)
+        if (!canUseItem(item)) {
             return false;
         }
         inventory.put(item, getItemCount(item) - 1); // put pada kunci yang sudah ada = mengganti nilainya

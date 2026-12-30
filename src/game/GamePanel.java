@@ -1,16 +1,19 @@
 package game;
 
-import java.awt.Color;
+import java.awt.BorderLayout;
 import java.awt.Dimension;
-import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
-// GamePanel adalah kanvas game. "implements Runnable" = punya method run() untuk thread
+// GamePanel adalah kanvas game: menjalankan game loop dan menggambar peta beserta entity.
+// Teks dan tombol bukan lagi urusannya, melainkan HudPanel, OverlayPanel, dan GameScreen.
+// "extends JPanel" = komponen kosong yang bisa kita gambari sendiri lewat paintComponent.
+// "implements Runnable" = punya method run() untuk dijalankan oleh thread
 public class GamePanel extends JPanel implements Runnable {
 
     static final int TILE_SIZE = 48;
@@ -24,7 +27,13 @@ public class GamePanel extends JPanel implements Runnable {
     private final Player player;
     private final TileMap tileMap;
     private final KeyHandler keys = new KeyHandler();
-    private Thread gameThread;
+    private volatile Thread gameThread; // null = game loop tidak berjalan
+
+    // Hanya game loop yang MENGUBAH state, thread lain hanya membacanya (volatile: selalu nilai terbaru).
+    // Karena penulisnya satu, "jeda" dan "kalah" yang terjadi bersamaan tidak bisa saling menimpa
+    private volatile GameState state = GameState.PLAYING;
+    private volatile boolean resumeRequested; // tombol Lanjut diklik, menunggu diproses game loop
+    private Runnable onStateChanged;          // dijalankan di EDT setiap kali state berubah
 
     // POLYMORPHISM: satu daftar bertipe class induk menampung semua object turunannya.
     //
@@ -38,10 +47,11 @@ public class GamePanel extends JPanel implements Runnable {
     private String mapError; // null = peta berhasil dimuat
 
     public GamePanel(String mapPath) {
+        super(new BorderLayout()); // overlay yang dipasang di CENTER akan menutupi seluruh kanvas
         setPreferredSize(new Dimension(WIDTH_PX, HEIGHT_PX));
-        setBackground(new Color(99, 155, 86));
-        setFocusable(true);
-        addKeyListener(keys);
+        setBackground(Theme.GRASS);
+        setFocusable(true);   // JPanel biasanya tidak bisa menerima fokus, padahal keyboard membutuhkannya
+        addKeyListener(keys); // keys diberi tahu setiap kali ada tombol ditekan atau dilepas
 
         MapData data = loadMap(mapPath);
         tileMap = new TileMap(data.getTiles());
@@ -116,6 +126,16 @@ public class GamePanel extends JPanel implements Runnable {
         };
     }
 
+    // ---- GETTER untuk HUD, overlay, dan bilah status ----
+    public Player getPlayer() { return player; }
+    public int getTotalCoins() { return totalCoins; }
+    public String getMapError() { return mapError; }
+    public GameState getState() { return state; }
+
+    public void setOnStateChanged(Runnable action) {
+        onStateChanged = action;
+    }
+
     public void startGame() {
         if (gameThread == null) {
             gameThread = new Thread(this);
@@ -123,13 +143,27 @@ public class GamePanel extends JPanel implements Runnable {
         }
     }
 
+    // Menghentikan game loop dengan rapi: perulangan di run() selesai karena gameThread menjadi null,
+    // dan interrupt membangunkannya jika sedang tidur, sehingga thread-nya langsung berakhir.
+    // Thread.stop() TIDAK dipakai, karena mematikan thread secara paksa di tengah pekerjaannya
+    public void stopGame() {
+        Thread thread = gameThread;
+        gameThread = null;
+        if (thread != null) {
+            thread.interrupt();
+        }
+    }
+
+    // Dipanggil tombol Lanjut. Hanya menitipkan permintaan; yang mengubah state tetap game loop
+    public void resumeGame() {
+        resumeRequested = true;
+    }
+
     @Override
     public void run() {
         while (gameThread != null) {
-            updateEntities(); // semua entity bergerak
-            checkTouches();   // akibat bersentuhan dengan pemain
-            removeEntities(); // keluarkan entity yang sudah selesai dari daftar
-            repaint();
+            updateGame();
+            repaint(); // MEMINTA Swing menggambar ulang; paintComponent dipanggil belakangan oleh EDT
 
             // Thread.sleep dideklarasikan "throws InterruptedException", sebuah CHECKED exception:
             // tidur bisa dihentikan lebih awal jika ada yang memanggil interrupt() pada thread ini.
@@ -139,6 +173,49 @@ public class GamePanel extends JPanel implements Runnable {
             } catch (InterruptedException e) {
                 return; // interrupt = permintaan berhenti: keluar dari run(), sehingga thread game selesai
             }
+        }
+    }
+
+    // Satu frame. Selain PLAYING tidak ada entity yang diperbarui: musuh berhenti dan pemain tidak bergerak
+    private void updateGame() {
+        checkPause();
+        if (state == GameState.PLAYING) {
+            updateEntities(); // semua entity bergerak
+            checkTouches();   // akibat bersentuhan dengan pemain
+            removeEntities(); // keluarkan entity yang sudah selesai dari daftar
+            checkResult();    // kalah atau menang?
+        } else {
+            keys.takePotionRequest(); // dibuang, supaya SPASI saat jeda tidak memakai ramuan setelah lanjut
+        }
+    }
+
+    // P atau ESC menjeda dan melanjutkan. Setelah kalah atau menang, keduanya tidak berpengaruh
+    private void checkPause() {
+        boolean pausePressed = keys.takePauseRequest();
+        boolean resumeClicked = resumeRequested;
+        resumeRequested = false;
+
+        if (state == GameState.PLAYING && pausePressed) {
+            changeState(GameState.PAUSED);
+        } else if (state == GameState.PAUSED && (pausePressed || resumeClicked)) {
+            changeState(GameState.PLAYING);
+        }
+    }
+
+    private void checkResult() {
+        if (!player.isAlive()) {
+            changeState(GameState.GAME_OVER);
+        } else if (player.getItemCount(Player.ITEM_COIN) == totalCoins) {
+            changeState(GameState.WON);
+        }
+    }
+
+    // Method ini berjalan di thread game loop, padahal overlay adalah komponen Swing yang hanya boleh
+    // disentuh dari EDT. invokeLater menitipkan pekerjaannya ke antrean EDT, lalu game loop langsung lanjut
+    private void changeState(GameState newState) {
+        state = newState;
+        if (onStateChanged != null) {
+            SwingUtilities.invokeLater(onStateChanged);
         }
     }
 
@@ -167,71 +244,17 @@ public class GamePanel extends JPanel implements Runnable {
         entities.removeIf(e -> e.isRemoved());
     }
 
-    // Memori heap yang sedang terpakai, dalam MB (1 MB = 1024 * 1024 byte)
-    private long getUsedMemory() {
-        Runtime runtime = Runtime.getRuntime(); // object yang mewakili program Java yang berjalan
-        return (runtime.totalMemory() - runtime.freeMemory()) / (1024 * 1024);
-    }
-
+    // CUSTOM PAINTING: Swing memanggil method ini setiap kali kanvas perlu digambar. Jangan memanggilnya
+    // sendiri, cukup minta lewat repaint().
+    // super.paintComponent mengisi latar dengan warna background. Tanpa itu, gambar frame lama tertinggal
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
-        Graphics2D g2 = (Graphics2D) g;
+        Graphics2D g2 = (Graphics2D) g; // object aslinya memang Graphics2D, yang kemampuannya lebih lengkap
 
         tileMap.draw(g2, TILE_SIZE);
         for (Entity e : entities) {
             e.draw(g2);
         }
-        drawHud(g2);
-        if (mapError != null) {
-            drawMapError(g2);
-        }
-    }
-
-    // Memberi tahu pemain di bagian bawah layar bahwa peta yang tampil adalah peta cadangan
-    private void drawMapError(Graphics2D g2) {
-        g2.setColor(new Color(110, 20, 20, 220));
-        g2.fillRect(0, HEIGHT_PX - 44, WIDTH_PX, 44);
-        g2.setColor(Color.WHITE);
-        g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
-        g2.drawString("Peta gagal dimuat: " + mapError + ".", 16, HEIGHT_PX - 26);
-        g2.drawString("Memakai peta cadangan.", 16, HEIGHT_PX - 8);
-    }
-
-    // HUD = informasi di layar. Data dibaca lewat GETTER, bukan akses atribut langsung
-    private void drawHud(Graphics2D g2) {
-        int active = totalCoins - player.getItemCount(Player.ITEM_COIN); // koin yang belum diambil
-
-        g2.setColor(new Color(0, 0, 0, 150));
-        g2.fillRect(8, 6, 280, 114);
-
-        g2.setColor(Color.WHITE);
-        g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 14));
-        g2.drawString("Nama   : " + player.getName(), 16, 22);
-        g2.drawString("Skor   : " + player.getScore(), 16, 40);
-        g2.drawString("Energi : " + player.getEnergy(), 16, 58);
-
-        // Item ditulis satu per satu supaya urutannya TETAP. Jika isi HashMap dicetak dengan loop,
-        // urutannya tidak dijamin dan bisa berbeda dari urutan memasukkannya
-        g2.drawString("Koin   : " + active + " aktif dari " + totalCoins, 16, 76);
-        g2.drawString("Ramuan : " + player.getItemCount(Player.ITEM_POTION) + " (tekan SPASI)", 16, 94);
-
-        g2.drawString("Memori : " + getUsedMemory() + " MB", 16, 112);
-
-        if (!player.isAlive()) {
-            drawMessage(g2, "Energi habis", new Color(255, 110, 110)); // sementara, sampai Tahap 11
-        } else if (active == 0) { // tidak ada koin yang tersisa
-            drawMessage(g2, "Semua koin terkumpul!", new Color(255, 215, 60));
-        }
-    }
-
-    // Menulis pesan besar di tengah layar, dengan bayangan hitam di belakangnya
-    private void drawMessage(Graphics2D g2, String text, Color color) {
-        g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 36));
-        int x = (WIDTH_PX - g2.getFontMetrics().stringWidth(text)) / 2; // lebar teks dalam piksel
-        g2.setColor(Color.BLACK);
-        g2.drawString(text, x + 2, 152); // bayangan teks
-        g2.setColor(color);
-        g2.drawString(text, x, 150);     // teks utama
     }
 }
