@@ -41,6 +41,24 @@ public class TileMap {
         return map[row][col] == TREE || map[row][col] == WATER; // pohon dan air tidak bisa dilewati
     }
 
+    // ---- POHON TAMBAHAN (lihat TreePlanter). Tidak ada method yang bisa mengubah petak menjadi apa saja:
+    // rumput hanya bisa menjadi pohon, dan pohon hanya bisa kembali menjadi rumput (ENKAPSULASI) ----
+    public boolean isGrass(int col, int row) {
+        return isTile(col, row, GRASS);
+    }
+
+    public void plantTree(int col, int row) {
+        if (isGrass(col, row)) {
+            map[row][col] = TREE;
+        }
+    }
+
+    public void removeTree(int col, int row) {
+        if (isTile(col, row, TREE)) {
+            map[row][col] = GRASS;
+        }
+    }
+
     // Menjawab: "apakah kotak (px, py, w, h) menyentuh petak padat?"
     // px, py = pojok kiri atas kotak dalam piksel; w, h = lebar dan tinggi kotak
     public boolean isBlocked(int px, int py, int w, int h) {
@@ -67,6 +85,16 @@ public class TileMap {
     }
 
     // ---- GAMBAR ----
+
+    // Warna satu petak di minimap
+    public Color getMapColor(int col, int row) {
+        return switch (map[row][col]) {
+            case ROAD -> new Color(214, 180, 122);
+            case WATER -> new Color(70, 145, 205);
+            case TREE -> new Color(34, 88, 46);
+            default -> GRASS_LIGHT;
+        };
+    }
 
     // Dipanggil sekali per frame, supaya air dan pohon bergerak
     public void nextFrame() {

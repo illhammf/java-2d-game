@@ -56,6 +56,16 @@ public class Coin extends Entity {
         player.collect(this);
     }
 
+    @Override
+    public boolean isTarget() {
+        return !collected;
+    }
+
+    @Override
+    public Color getMapColor() {
+        return Theme.COIN;
+    }
+
     // Koin yang sudah diambil boleh dihapus dari daftar
     @Override
     public boolean isRemoved() {

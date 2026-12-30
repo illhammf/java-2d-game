@@ -115,6 +115,16 @@ public abstract class Entity {
     public void onHit() {
     }
 
+    // true = benda yang harus dikumpulkan, jadi ditunjuk oleh panah di sekitar pemain. Bawaan: bukan
+    public boolean isTarget() {
+        return false;
+    }
+
+    // Warna titiknya di minimap. Bawaan: null, artinya tidak ditampilkan (tulisan dan percikan)
+    public Color getMapColor() {
+        return null;
+    }
+
     // true = entity sudah selesai dipakai dan boleh dihapus dari daftar. Bawaan: tidak pernah
     public boolean isRemoved() {
         return false;

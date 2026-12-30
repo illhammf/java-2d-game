@@ -7,10 +7,12 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.event.ActionListener;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -28,6 +30,7 @@ public class OverlayPanel extends JPanel {
     private final JLabel titleLabel = new JLabel("", JLabel.CENTER);
     private final JLabel resultLabel = new JLabel("", JLabel.CENTER); // nama dan nilai
     private final JLabel detailLabel = new JLabel("", JLabel.CENTER);
+    private final JLabel noteLabel = new JLabel("", JLabel.CENTER);   // tersimpan di papan nilai atau tidak
     private final JButton nextButton;
     private final JButton resumeButton;
 
@@ -35,6 +38,7 @@ public class OverlayPanel extends JPanel {
     private final EntityIcon pausedIcon = new EntityIcon(new SlimeEnemy(0, 0), ICON_SIZE);
     private final EntityIcon winIcon;
     private final EntityIcon loseIcon;
+    private final EntityIcon timeUpIcon = new EntityIcon(new Clock(0), ICON_SIZE); // jam yang waktunya sudah habis
     private EntityIcon currentIcon = pausedIcon;
 
     private final List<Confetti> confetti = new ArrayList<>(); // kosong = tidak ada confetti
@@ -60,6 +64,9 @@ public class OverlayPanel extends JPanel {
         resultLabel.putClientProperty("html.disable", true);
         detailLabel.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
         detailLabel.setForeground(Theme.TEXT);
+        // Ruang kosong di kiri dan kanan: pada layar berskala 125%, teks bisa sedikit lebih lebar dari perkiraan Swing
+        detailLabel.setBorder(BorderFactory.createEmptyBorder(0, 16, 0, 16));
+        noteLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
 
         nextButton = createButton("Peta Berikutnya", Theme.BUTTON_MAIN, onNext);
         resumeButton = createButton("Lanjut", Theme.BUTTON_MAIN, onResume);
@@ -72,9 +79,13 @@ public class OverlayPanel extends JPanel {
 
         JPanel texts = new JPanel(new BorderLayout(0, 8));
         texts.setOpaque(false);
+        JPanel smallTexts = new JPanel(new GridLayout(2, 1, 0, 6));
+        smallTexts.setOpaque(false);
+        smallTexts.add(detailLabel);
+        smallTexts.add(noteLabel);
         texts.add(titleLabel, BorderLayout.NORTH);
         texts.add(resultLabel, BorderLayout.CENTER);
-        texts.add(detailLabel, BorderLayout.SOUTH);
+        texts.add(smallTexts, BorderLayout.SOUTH);
 
         JPanel box = new RoundedPanel(new BorderLayout(0, 16), 28); // jarak antarbagian 16 piksel
         box.add(iconLabel, BorderLayout.NORTH);
@@ -102,10 +113,11 @@ public class OverlayPanel extends JPanel {
         switch (state) {
             case PAUSED -> setContent(pausedIcon, "Jeda", Theme.TEXT);
             case GAME_OVER -> setContent(loseIcon, "Yah, tertangkap!", Theme.ERROR);
+            case TIME_UP -> setContent(timeUpIcon, "WAKTU HABIS! STOP!", Theme.ERROR);
             case WON -> setContent(winIcon, "Semua koin terkumpul!", Theme.COIN);
             case PLAYING -> { } // overlay disembunyikan, isinya tidak perlu diganti
         }
-        resumeButton.setVisible(state == GameState.PAUSED); // setelah kalah atau menang tidak bisa dilanjutkan
+        resumeButton.setVisible(state == GameState.PAUSED); // permainan yang sudah selesai tidak bisa dilanjutkan
         nextButton.setVisible(state == GameState.WON && hasNext);
 
         confetti.clear();
@@ -122,6 +134,11 @@ public class OverlayPanel extends JPanel {
         } else {
             animationTimer.start();
         }
+    }
+
+    public void showNote(String text, Color color) {
+        noteLabel.setText(text);
+        noteLabel.setForeground(color);
     }
 
     // Dipanggil GameScreen sebelum layar dibuang, supaya Timer tidak tertinggal

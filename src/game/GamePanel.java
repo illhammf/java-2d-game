@@ -34,6 +34,9 @@ public class GamePanel extends JPanel implements Runnable {
     private final Player player;
     private final TileMap tileMap;
     private final KeyHandler keys = new KeyHandler();
+    private final Clock clock;           // sisa waktu
+    private final ClockBadge clockBadge; // gambar waktunya
+    private final Minimap minimap;
     private volatile Thread gameThread; // null = game loop tidak berjalan
 
     // Hanya game loop yang MENGUBAH state, thread lain hanya membacanya (volatile: selalu nilai terbaru).
@@ -70,6 +73,8 @@ public class GamePanel extends JPanel implements Runnable {
         List<EntitySpawn> used = new ArrayList<>(data.getPotions());
         used.addAll(data.getEnemies());
         Point start = new Point(data.getPlayer().getCol(), data.getPlayer().getRow());
+        // Pohon ditanam SEBELUM mencari petak kosong, supaya koin tidak muncul di petak yang ada pohonnya
+        TreePlanter.plant(tileMap, start, used, difficulty.getTreePercent());
         RandomTiles freeTiles = new RandomTiles(tileMap, start, used);
 
         // URUTAN DAFTAR = URUTAN GAMBAR: yang digambar belakangan menutupi yang sebelumnya.
@@ -84,6 +89,10 @@ public class GamePanel extends JPanel implements Runnable {
         }
         addChasers(difficulty, freeTiles);
         entities.add(player);
+
+        clock = new Clock(totalCoins * difficulty.getSecondsPerCoin());
+        clockBadge = new ClockBadge(clock);
+        minimap = new Minimap(tileMap);
     }
 
     // Menaruh koin di petak acak. Mengembalikan jumlah koin yang benar-benar terpasang.
@@ -188,6 +197,7 @@ public class GamePanel extends JPanel implements Runnable {
     public int getTotalCoins() { return totalCoins; }
     public String getMapError() { return mapError; }
     public GameState getState() { return state; }
+    public Clock getClock() { return clock; }
 
     public void setOnStateChanged(Runnable action) {
         onStateChanged = action;
@@ -242,14 +252,16 @@ public class GamePanel extends JPanel implements Runnable {
             checkTouches();   // akibat bersentuhan dengan pemain
             addEffects();     // tulisan dan percikan yang baru muncul
             removeEntities(); // keluarkan entity yang sudah selesai dari daftar
-            checkResult();    // kalah atau menang?
+            clock.nextFrame();
+            clock.update(tileMap); // waktu hanya berjalan di sini, jadi otomatis berhenti saat dijeda
+            checkResult();    // kalah, menang, atau waktu habis?
         } else {
             keys.takePotionRequest(); // dibuang, supaya tombol yang ditekan saat jeda tidak bekerja setelah lanjut
             keys.takeAttackRequest();
         }
     }
 
-    // P atau ESC menjeda dan melanjutkan. Setelah kalah atau menang, keduanya tidak berpengaruh
+    // P atau ESC menjeda dan melanjutkan. Setelah permainan selesai, keduanya tidak berpengaruh
     private void checkPause() {
         boolean pausePressed = keys.takePauseRequest();
         boolean resumeClicked = resumeRequested;
@@ -262,11 +274,14 @@ public class GamePanel extends JPanel implements Runnable {
         }
     }
 
+    // Urutannya penting: koin terakhir yang diambil tepat di detik terakhir tetap dihitung menang
     private void checkResult() {
         if (!player.isAlive()) {
             changeState(GameState.GAME_OVER);
         } else if (player.getItemCount(Player.ITEM_COIN) == totalCoins) {
             changeState(GameState.WON);
+        } else if (clock.isTimeUp()) {
+            changeState(GameState.TIME_UP);
         }
     }
 
@@ -274,6 +289,7 @@ public class GamePanel extends JPanel implements Runnable {
     // disentuh dari EDT. invokeLater menitipkan pekerjaannya ke antrean EDT, lalu game loop langsung lanjut
     private void changeState(GameState newState) {
         state = newState;
+        SoundPlayer.play(newState.getSound());
         if (onStateChanged != null) {
             SwingUtilities.invokeLater(onStateChanged);
         }
@@ -345,7 +361,34 @@ public class GamePanel extends JPanel implements Runnable {
         double scale = g2.getTransform().getScaleX();
         world.translate(-Math.round(getCameraX() * scale) / scale, -Math.round(getCameraY() * scale) / scale);
         drawWorld(world);
+        CoinArrow.draw(world, player, entities); // menempel pada pemain, jadi ikut bergeser bersama dunia
         world.dispose();
+        drawInfo(g2);
+    }
+
+    // Informasi yang menempel di LAYAR: digambar tanpa kamera, di atas dunia
+    private void drawInfo(Graphics2D g2) {
+        Graphics2D layer = createLayer(g2, minimap.getArea());
+        minimap.draw(layer, entities, player, new Rectangle(getCameraX(), getCameraY(), WIDTH_PX, HEIGHT_PX));
+        layer.dispose();
+
+        layer = createLayer(g2, clockBadge.getArea());
+        clockBadge.draw(layer);
+        layer.dispose();
+        clockBadge.drawCountdown(g2);
+    }
+
+    // Lapisan gambar untuk satu kotak informasi. Jika pemain berada di bawah kotak itu, lapisannya dibuat
+    // tembus pandang, supaya pemain dan musuh di dekatnya tetap terlihat
+    private Graphics2D createLayer(Graphics2D g2, Rectangle area) {
+        Graphics2D layer = (Graphics2D) g2.create();
+        Rectangle nearPlayer = new Rectangle(player.getX() - getCameraX(), player.getY() - getCameraY(),
+                TILE_SIZE, TILE_SIZE);
+        nearPlayer.grow(TILE_SIZE / 2, TILE_SIZE / 2); // diperluas setengah petak ke semua sisi
+        if (nearPlayer.intersects(area)) {
+            Theme.fade(layer, 0.3f);
+        }
+        return layer;
     }
 
     // Menggambar seluruh dunia tanpa kamera. Dipakai juga oleh MapPreview di menu

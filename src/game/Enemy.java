@@ -87,7 +87,16 @@ public class Enemy extends Entity {
         addEffect(new Sparkle(getX(), getY(), Theme.HEART));
         if (health == 0) {
             addEffect(new FloatingText("Kalah!", getX(), getY(), Theme.TEXT));
+            SoundPlayer.play(Sound.DEFEAT);
+        } else {
+            SoundPlayer.play(Sound.HIT);
         }
+    }
+
+    // Diwarisi semua jenis musuh, jadi semuanya tampil merah di minimap
+    @Override
+    public Color getMapColor() {
+        return Theme.HEART;
     }
 
     // Musuh yang kalah dihapus GamePanel dengan cara yang sama seperti koin yang sudah diambil

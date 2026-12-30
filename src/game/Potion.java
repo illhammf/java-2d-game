@@ -23,7 +23,13 @@ public class Potion extends Entity {
             taken = true;
             player.addItem(type.getLabel());
             addEffect(new FloatingText(type.getLabel(), getX(), getY(), Theme.TEXT));
+            SoundPlayer.play(Sound.PICKUP);
         }
+    }
+
+    @Override
+    public Color getMapColor() {
+        return type.getColor();
     }
 
     @Override
