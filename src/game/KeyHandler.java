@@ -6,7 +6,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 // KeyHandler mencatat tombol arah yang sedang ditekan, permintaan menyerang (SPASI),
-// permintaan memakai ramuan (1, 2, 3), dan permintaan jeda (P atau ESC).
+// permintaan memakai ramuan (1, 2, 3), dan permintaan jeda (P atau ESC). Tombol M menyalakan dan mematikan suara.
 //
 // KEYLISTENER adalah interface dengan tiga method. KeyAdapter sudah mengisi ketiganya dengan method kosong,
 // jadi kita cukup menimpa (OVERRIDING) yang diperlukan. Dipasang ke kanvas lewat addKeyListener
@@ -60,6 +60,7 @@ public class KeyHandler extends KeyAdapter {
                 case KeyEvent.VK_2, KeyEvent.VK_NUMPAD2 -> potionRequest = PotionType.SPEED;
                 case KeyEvent.VK_3, KeyEvent.VK_NUMPAD3 -> potionRequest = PotionType.SHIELD;
                 case KeyEvent.VK_P, KeyEvent.VK_ESCAPE -> pauseRequested = true;
+                case KeyEvent.VK_M -> SoundPlayer.toggle(); // tidak mengubah permainan, jadi tidak perlu dititipkan
                 default -> { } // tombol lain diabaikan
             }
         }

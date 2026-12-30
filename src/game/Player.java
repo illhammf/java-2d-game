@@ -139,6 +139,7 @@ public class Player extends Entity {
             addEffect(new FloatingText("+" + coin.getValue(), coin.getX(), coin.getY(), Theme.COIN));
             addEffect(new Sparkle(coin.getX(), coin.getY(), Theme.COIN));
             addItem(ITEM_COIN); // jumlah koin hanya dicatat di inventory, tidak ada data ganda
+            SoundPlayer.play(Sound.COIN);
         }
     }
 
@@ -189,6 +190,7 @@ public class Player extends Entity {
         };
         addEffect(new FloatingText(message, getX(), getY(), type.getColor()));
         addEffect(new Sparkle(getX(), getY(), type.getColor()));
+        SoundPlayer.play(Sound.POTION);
         return true;
     }
 
@@ -206,6 +208,7 @@ public class Player extends Entity {
         }
         addEnergy(-amount);
         addEffect(new FloatingText("Aduh!", getX(), getY(), Theme.ERROR));
+        SoundPlayer.play(Sound.HURT);
         if (alive) {
             immuneFrames = IMMUNE_TIME;
         }
@@ -248,6 +251,7 @@ public class Player extends Entity {
         // attackTimer diperiksa LEBIH DULU: tekanan saat pedang belum siap tetap tersimpan sampai ayunan berikutnya
         if (attackTimer == 0 && keys.takeAttackRequest()) {
             attackTimer = ATTACK_TIME;
+            SoundPlayer.play(Sound.SWORD);
         }
 
         int step = speed;

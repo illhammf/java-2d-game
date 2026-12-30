@@ -28,6 +28,7 @@ public class GameButton extends JButton {
         setContentAreaFilled(false);
         setBorderPainted(false);
         setFocusPainted(false);
+        addActionListener(e -> SoundPlayer.play(Sound.CLICK)); // satu tombol boleh punya beberapa listener
     }
 
     @Override
