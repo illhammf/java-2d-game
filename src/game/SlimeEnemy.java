@@ -45,6 +45,13 @@ public class SlimeEnemy extends Enemy {
         }
     }
 
+    // Slime bisa kalah di tengah lompatan. Lompatannya dibatalkan, supaya nanti ia muncul dalam keadaan diam
+    @Override
+    protected void leaveMap() {
+        super.leaveMap();
+        timer = 0;
+    }
+
     // Tinggi lompatan mengikuti sin dari 0 sampai PI: naik dari 0, mencapai puncak, lalu turun ke 0
     @Override
     protected int getLift() {

@@ -17,6 +17,8 @@ public abstract class Entity {
     // tetapi harus membacanya lewat getter. Dengan begitu posisi hanya bisa berubah lewat tryMove
     private int x;
     private int y;
+    private final int startX; // tempat pertama kali muncul
+    private final int startY;
     private final int size;
 
     // Letak dan ukuran hitbox, dihitung dari pojok kiri atas entity
@@ -33,6 +35,8 @@ public abstract class Entity {
     protected Entity(int x, int y, int size, int hitX, int hitY, int hitW, int hitH) {
         this.x = x;
         this.y = y;
+        startX = x;
+        startY = y;
         this.size = size;
         this.hitX = hitX;
         this.hitY = hitY;
@@ -61,6 +65,12 @@ public abstract class Entity {
         x += dx;
         y += dy;
         return true;
+    }
+
+    // Satu-satunya perpindahan yang tidak lewat tryMove. Aman, karena tempat awal pasti tidak terhalang
+    protected void returnToStart() {
+        x = startX;
+        y = startY;
     }
 
     // ---- ANIMASI: gambar berubah sedikit demi sedikit mengikuti nomor frame ----

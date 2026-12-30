@@ -13,6 +13,8 @@ public class Enemy extends Entity {
     private static final int HIT_SIZE = 40;
     private static final int HURT_TIME = 24;     // frame, lama musuh terdiam setelah terpukul
     private static final int DEFAULT_HEALTH = 2; // jumlah pukulan sampai kalah
+    static final int RESPAWN_SECONDS = 15;       // musuh yang kalah muncul lagi setelah selama ini
+    private static final int APPEAR_TIME = 90;   // frame terakhir dari waktu itu: sudah terlihat, belum berbahaya
 
     private int dx; // pergeseran per frame: negatif = kiri, positif = kanan
     private int dy; // pergeseran per frame: negatif = atas, positif = bawah
@@ -22,6 +24,7 @@ public class Enemy extends Entity {
     private final int maxHealth;
     private int health;     // sisa pukulan yang bisa ditahan, 0 = kalah
     private int hurtFrames; // sisa frame terdiam karena terpukul, 0 = normal
+    private int respawnFrames; // sisa frame sampai muncul lagi, 0 = sedang hidup
 
     // Contoh: dx = 2, dy = 0 berarti patroli horizontal; dx = 0, dy = 2 berarti vertikal
     public Enemy(int col, int row, int dx, int dy) {
@@ -51,6 +54,13 @@ public class Enemy extends Entity {
     // Polanya sama dengan draw di bawah: kerangka di induk, isi di turunan (TEMPLATE METHOD)
     @Override
     public void update(TileMap map) {
+        if (respawnFrames > 0) {
+            respawnFrames--;
+            if (respawnFrames == 0) {
+                health = maxHealth; // hidup lagi dengan nyawa penuh
+            }
+            return;
+        }
         if (hurtFrames > 0) {
             hurtFrames--;
             return;
@@ -70,7 +80,7 @@ public class Enemy extends Entity {
     // OVERRIDING: musuh mengurangi energi pemain. Jeda kebal tetap diatur oleh Player
     @Override
     public void onTouch(Player player) {
-        if (hurtFrames == 0) { // musuh yang baru terpukul tidak berbahaya
+        if (hurtFrames == 0 && respawnFrames == 0) { // yang baru terpukul atau belum muncul tidak berbahaya
             player.takeDamage(); // versi tanpa parameter = damage standar
         }
     }
@@ -79,7 +89,7 @@ public class Enemy extends Entity {
     // sekaligus menjaga supaya satu ayunan hanya dihitung satu pukulan (sama seperti jeda kebal pemain)
     @Override
     public void onHit() {
-        if (hurtFrames > 0) {
+        if (hurtFrames > 0 || respawnFrames > 0) {
             return;
         }
         health--;
@@ -88,21 +98,27 @@ public class Enemy extends Entity {
         if (health == 0) {
             addEffect(new FloatingText("Kalah!", getX(), getY(), Theme.TEXT));
             SoundPlayer.play(Sound.DEFEAT);
+            leaveMap(); // setelah efeknya dibuat, karena efek memakai posisi terakhir musuh
         } else {
             SoundPlayer.play(Sound.HIT);
         }
     }
 
-    // Diwarisi semua jenis musuh, jadi semuanya tampil merah di minimap
-    @Override
-    public Color getMapColor() {
-        return Theme.HEART;
+    // Musuh yang kalah TIDAK dihapus dari daftar. Object yang sama hanya bersembunyi, kembali ke tempat awalnya,
+    // lalu muncul lagi. PROTECTED, supaya turunan bisa ikut mengembalikan hitungannya sendiri ke awal
+    protected void leaveMap() {
+        respawnFrames = RESPAWN_SECONDS * GamePanel.FPS;
+        hurtFrames = 0;
+        returnToStart();
     }
 
-    // Musuh yang kalah dihapus GamePanel dengan cara yang sama seperti koin yang sudah diambil
+    // Diwarisi semua jenis musuh, jadi semuanya tampil merah di minimap. Yang sedang bersembunyi tidak tampil
     @Override
-    public boolean isRemoved() {
-        return health <= 0;
+    public Color getMapColor() {
+        if (respawnFrames > 0) {
+            return null;
+        }
+        return Theme.HEART;
     }
 
     // Urutan menggambar SAMA untuk semua musuh: bayangan, posisi, gepeng atau memanjang, lalu badan.
@@ -110,6 +126,9 @@ public class Enemy extends Entity {
     // Pola ini disebut TEMPLATE METHOD: kerangkanya di induk, isinya di turunan
     @Override
     public void draw(Graphics2D g2) {
+        if (respawnFrames > APPEAR_TIME) {
+            return; // masih bersembunyi
+        }
         drawShadow(g2, 34);
         Graphics2D local = (Graphics2D) g2.create(); // salinan, supaya pergeseran di sini tidak terbawa keluar
         double squash = getSquash();
@@ -117,12 +136,17 @@ public class Enemy extends Entity {
         // Setelah translate kedua, drawBody cukup memakai koordinat 0 sampai 48 di dalam petaknya
         local.translate(getX() + 24, getY() + 44 - getLift());
         local.scale(1 + squash, 1 - squash);
+        if (respawnFrames > 0) { // tumbuh dari tanah dan samar, sebagai peringatan supaya pemain sempat menjauh
+            double grow = 1 - respawnFrames / (APPEAR_TIME + 1.0);
+            local.scale(grow, grow);
+            Theme.fade(local, 0.5f);
+        }
         local.translate(-24, -44);
         if (hurtFrames / 4 % 2 == 0) { // berkedip saat terpukul
             drawBody(local);
         }
         local.dispose();
-        if (health < maxHealth) {
+        if (health < maxHealth && respawnFrames == 0) {
             drawHealth(g2);
         }
     }
