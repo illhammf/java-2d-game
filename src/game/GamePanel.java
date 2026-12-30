@@ -122,6 +122,9 @@ public class GamePanel extends JPanel implements Runnable {
         return switch (spawn.getSymbol()) {
             case MapLoader.CHASER -> new ChaserEnemy(col, row, 0, dy, player);
             case MapLoader.ENEMY_VERTICAL -> new Enemy(col, row, 0, dy);
+            case MapLoader.SLIME -> new SlimeEnemy(col, row);
+            case MapLoader.BAT -> new BatEnemy(col, row, dx, dy / 2);
+            case MapLoader.GHOST -> new GhostEnemy(col, row, dx);
             default -> new Enemy(col, row, dx, 0); // simbol E; simbol lain sudah ditolak MapLoader
         };
     }
@@ -182,6 +185,7 @@ public class GamePanel extends JPanel implements Runnable {
         if (state == GameState.PLAYING) {
             updateEntities(); // semua entity bergerak
             checkTouches();   // akibat bersentuhan dengan pemain
+            addEffects();     // tulisan dan percikan yang baru muncul
             removeEntities(); // keluarkan entity yang sudah selesai dari daftar
             checkResult();    // kalah atau menang?
         } else {
@@ -222,7 +226,9 @@ public class GamePanel extends JPanel implements Runnable {
     // Tidak ada pemeriksaan jenis object di sini. Java yang memilih versi update yang tepat:
     // koin dan ramuan diam, musuh berpatroli, pengejar mengejar, pemain mengikuti tombol
     private void updateEntities() {
+        tileMap.nextFrame();
         for (Entity e : entities) {
+            e.nextFrame();
             e.update(tileMap);
         }
     }
@@ -234,6 +240,14 @@ public class GamePanel extends JPanel implements Runnable {
             if (e != player && e.getHitbox().intersects(player.getHitbox())) {
                 e.onTouch(player);
             }
+        }
+    }
+
+    // Mengambil efek yang dititipkan setiap entity. Efek juga Entity, jadi cukup masuk ke daftar yang sama.
+    // Menambah isi daftar di dalam for-each aman di sini, karena CopyOnWriteArrayList (Tahap 10)
+    private void addEffects() {
+        for (Entity e : entities) {
+            entities.addAll(e.takeEffects());
         }
     }
 
@@ -251,6 +265,7 @@ public class GamePanel extends JPanel implements Runnable {
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
         Graphics2D g2 = (Graphics2D) g; // object aslinya memang Graphics2D, yang kemampuannya lebih lengkap
+        Theme.smooth(g2);
 
         tileMap.draw(g2, TILE_SIZE);
         for (Entity e : entities) {

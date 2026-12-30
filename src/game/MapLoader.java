@@ -11,16 +11,20 @@ import java.util.List;
 // pemanggil (GamePanel), karena hanya pemanggil yang tahu apakah game masih bisa dilanjutkan
 public class MapLoader {
 
-    // Simbol di file peta. Petak di bawah P, C, R, E, V, dan H dianggap rumput
+    // Simbol di file peta. Petak di bawah pemain, koin, ramuan, dan musuh dianggap rumput
     static final char TREE = '#';
     static final char GRASS = '.';
     static final char ROAD = '=';
+    static final char WATER = '~';
     static final char PLAYER = 'P';
     static final char COIN = 'C';
     static final char POTION = 'R';
     static final char ENEMY_HORIZONTAL = 'E';
     static final char ENEMY_VERTICAL = 'V';
     static final char CHASER = 'H';
+    static final char SLIME = 'S';
+    static final char BAT = 'B';
+    static final char GHOST = 'G';
 
     // Peta cadangan berupa teks, isinya sama dengan maps/map01.txt.
     // Tanda """ adalah TEXT BLOCK: String yang boleh ditulis dalam beberapa baris
@@ -104,9 +108,10 @@ public class MapLoader {
                     case GRASS -> { } // tidak perlu diisi, nilai awal petak sudah 0 = rumput
                     case TREE -> tiles[row][col] = TileMap.TREE;
                     case ROAD -> tiles[row][col] = TileMap.ROAD;
+                    case WATER -> tiles[row][col] = TileMap.WATER;
                     case COIN -> coins.add(new EntitySpawn(symbol, col, row));
                     case POTION -> potions.add(new EntitySpawn(symbol, col, row));
-                    case ENEMY_HORIZONTAL, ENEMY_VERTICAL, CHASER ->
+                    case ENEMY_HORIZONTAL, ENEMY_VERTICAL, CHASER, SLIME, BAT, GHOST ->
                             enemies.add(new EntitySpawn(symbol, col, row));
                     case PLAYER -> {
                         if (player != null) {
