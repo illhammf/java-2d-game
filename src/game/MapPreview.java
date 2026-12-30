@@ -19,12 +19,19 @@ public class MapPreview extends JComponent {
         setPreferredSize(new Dimension(WIDTH_PX, HEIGHT_PX));
     }
 
-    // Meminjam kanvas game: ia menggambar dirinya ke BufferedImage, bukan ke layar. Game loop-nya tidak dijalankan.
-    // Gambarnya disimpan, jadi peta tidak perlu digambar ulang setiap kali menu bergerak
+    // Meminjam kanvas game: ia menggambar dunianya ke BufferedImage, bukan ke layar. Game loop-nya tidak dijalankan.
+    // Gambarnya disimpan, jadi peta tidak perlu digambar ulang setiap kali menu bergerak.
+    // Peta diperkecil sampai SELURUHNYA muat. Gambarnya dua kali ukuran tampil, supaya tajam di layar berskala
     public void showMap(GamePanel panel) {
-        image = new BufferedImage(GamePanel.WIDTH_PX, GamePanel.HEIGHT_PX, BufferedImage.TYPE_INT_RGB);
+        image = new BufferedImage(WIDTH_PX * 2, HEIGHT_PX * 2, BufferedImage.TYPE_INT_RGB);
         Graphics2D g2 = image.createGraphics();
-        panel.paintComponent(g2); // boleh dipanggil karena satu package (PROTECTED)
+        Theme.smooth(g2);
+        double mapWidth = panel.getMapWidth();
+        double mapHeight = panel.getMapHeight();
+        double scale = Math.min(image.getWidth() / mapWidth, image.getHeight() / mapHeight);
+        g2.translate((image.getWidth() - mapWidth * scale) / 2, (image.getHeight() - mapHeight * scale) / 2);
+        g2.scale(scale, scale);
+        panel.drawWorld(g2);
         g2.dispose();
         repaint();
     }

@@ -5,8 +5,8 @@ import java.awt.event.KeyEvent;
 import java.util.HashSet;
 import java.util.Set;
 
-// KeyHandler mencatat tombol arah yang sedang ditekan, permintaan memakai ramuan (SPASI atau F),
-// dan permintaan jeda (P atau ESC).
+// KeyHandler mencatat tombol arah yang sedang ditekan, permintaan menyerang (SPASI),
+// permintaan memakai ramuan (1, 2, 3), dan permintaan jeda (P atau ESC).
 //
 // KEYLISTENER adalah interface dengan tiga method. KeyAdapter sudah mengisi ketiganya dengan method kosong,
 // jadi kita cukup menimpa (OVERRIDING) yang diperlukan. Dipasang ke kanvas lewat addKeyListener
@@ -15,22 +15,30 @@ public class KeyHandler extends KeyAdapter {
     // volatile: perubahan nilai langsung terlihat oleh thread game loop
     volatile boolean up, down, left, right;
 
-    private volatile boolean potionRequested; // ada satu tekanan yang belum diproses game loop
+    private volatile boolean attackRequested;  // ada satu tekanan yang belum diproses game loop
+    private volatile PotionType potionRequest; // ramuan yang diminta, null = tidak ada
     private volatile boolean pauseRequested;
 
     // SET: kumpulan tanpa isi kembar. Berisi kode tombol yang sedang ditahan
     private final Set<Integer> heldKeys = new HashSet<>();
 
-    // Mengembalikan true SEKALI untuk setiap tekanan SPASI atau F, lalu permintaannya dihapus
-    boolean takePotionRequest() {
-        if (!potionRequested) {
+    // Mengembalikan true SEKALI untuk setiap tekanan SPASI, lalu permintaannya dihapus
+    boolean takeAttackRequest() {
+        if (!attackRequested) {
             return false;
         }
-        potionRequested = false;
+        attackRequested = false;
         return true;
     }
 
-    // Sama seperti di atas, untuk P atau ESC
+    // Sama seperti di atas, tetapi yang dikembalikan adalah jenis ramuannya
+    PotionType takePotionRequest() {
+        PotionType request = potionRequest;
+        potionRequest = null;
+        return request;
+    }
+
+    // Untuk P atau ESC
     boolean takePauseRequest() {
         if (!pauseRequested) {
             return false;
@@ -47,7 +55,10 @@ public class KeyHandler extends KeyAdapter {
         setDirection(code, true);
         if (heldKeys.add(code)) {
             switch (code) {
-                case KeyEvent.VK_SPACE, KeyEvent.VK_F -> potionRequested = true;
+                case KeyEvent.VK_SPACE -> attackRequested = true;
+                case KeyEvent.VK_1, KeyEvent.VK_NUMPAD1, KeyEvent.VK_F -> potionRequest = PotionType.HEAL;
+                case KeyEvent.VK_2, KeyEvent.VK_NUMPAD2 -> potionRequest = PotionType.SPEED;
+                case KeyEvent.VK_3, KeyEvent.VK_NUMPAD3 -> potionRequest = PotionType.SHIELD;
                 case KeyEvent.VK_P, KeyEvent.VK_ESCAPE -> pauseRequested = true;
                 default -> { } // tombol lain diabaikan
             }

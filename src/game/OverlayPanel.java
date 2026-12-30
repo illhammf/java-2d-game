@@ -26,6 +26,7 @@ public class OverlayPanel extends JPanel {
 
     private final JLabel iconLabel = new JLabel("", JLabel.CENTER);
     private final JLabel titleLabel = new JLabel("", JLabel.CENTER);
+    private final JLabel resultLabel = new JLabel("", JLabel.CENTER); // nama dan nilai
     private final JLabel detailLabel = new JLabel("", JLabel.CENTER);
     private final JButton nextButton;
     private final JButton resumeButton;
@@ -53,7 +54,11 @@ public class OverlayPanel extends JPanel {
         loseIcon = new EntityIcon(new ChaserEnemy(0, 0, 0, 0, player), ICON_SIZE);
 
         titleLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 36));
-        detailLabel.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 18));
+        resultLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 24));
+        resultLabel.setForeground(Theme.TEXT);
+        // JLabel menganggap teks yang diawali <html> sebagai kode HTML. Nama diketik pemain, jadi fitur itu dimatikan
+        resultLabel.putClientProperty("html.disable", true);
+        detailLabel.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
         detailLabel.setForeground(Theme.TEXT);
 
         nextButton = createButton("Peta Berikutnya", Theme.BUTTON_MAIN, onNext);
@@ -67,7 +72,8 @@ public class OverlayPanel extends JPanel {
 
         JPanel texts = new JPanel(new BorderLayout(0, 8));
         texts.setOpaque(false);
-        texts.add(titleLabel, BorderLayout.CENTER);
+        texts.add(titleLabel, BorderLayout.NORTH);
+        texts.add(resultLabel, BorderLayout.CENTER);
         texts.add(detailLabel, BorderLayout.SOUTH);
 
         JPanel box = new RoundedPanel(new BorderLayout(0, 16), 28); // jarak antarbagian 16 piksel
@@ -88,13 +94,15 @@ public class OverlayPanel extends JPanel {
         return button;
     }
 
-    // Menyesuaikan isi overlay dengan keadaan permainan. hasNext = masih ada peta setelah ini
-    public void showState(GameState state, int score, int coins, int totalCoins, boolean hasNext) {
-        String result = "Skor " + score + ", koin " + coins + " dari " + totalCoins;
+    // Menyesuaikan isi overlay dengan keadaan permainan. hasNext = masih ada peta setelah ini.
+    // Peta dan level ikut ditampilkan di detail, supaya nilai 100 di level Mudah tidak tertukar dengan level lain
+    public void showState(GameState state, String result, String detail, boolean hasNext) {
+        resultLabel.setText(result);
+        detailLabel.setText(detail);
         switch (state) {
-            case PAUSED -> setContent(pausedIcon, "Jeda", Theme.TEXT, "Tekan P atau ESC untuk melanjutkan");
-            case GAME_OVER -> setContent(loseIcon, "Yah, tertangkap!", Theme.ERROR, result);
-            case WON -> setContent(winIcon, "Semua koin terkumpul!", Theme.COIN, result);
+            case PAUSED -> setContent(pausedIcon, "Jeda", Theme.TEXT);
+            case GAME_OVER -> setContent(loseIcon, "Yah, tertangkap!", Theme.ERROR);
+            case WON -> setContent(winIcon, "Semua koin terkumpul!", Theme.COIN);
             case PLAYING -> { } // overlay disembunyikan, isinya tidak perlu diganti
         }
         resumeButton.setVisible(state == GameState.PAUSED); // setelah kalah atau menang tidak bisa dilanjutkan
@@ -121,12 +129,11 @@ public class OverlayPanel extends JPanel {
         animationTimer.stop();
     }
 
-    private void setContent(EntityIcon icon, String title, Color color, String detail) {
+    private void setContent(EntityIcon icon, String title, Color color) {
         currentIcon = icon;
         iconLabel.setIcon(icon);
         titleLabel.setText(title);
         titleLabel.setForeground(color);
-        detailLabel.setText(detail);
     }
 
     // Berjalan di EDT karena dipanggil oleh Swing Timer, sama seperti paintComponent.

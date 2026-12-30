@@ -24,17 +24,20 @@ public class GameScreen extends JPanel {
     static final int HEIGHT_PX = HudPanel.HEIGHT_PX + GamePanel.HEIGHT_PX + STATUS_HEIGHT;
     private static final int HUD_DELAY = 100; // milidetik antara dua penyegaran HUD
 
+    private final GameSettings settings;
     private final GamePanel gamePanel;
     private final HudPanel hudPanel;
     private final OverlayPanel overlay;
     private final Timer hudTimer;
     private final boolean hasNext; // masih ada peta setelah ini
 
-    public GameScreen(String mapPath, ActionListener onNext, ActionListener onRestart, ActionListener onMenu) {
+    public GameScreen(GameSettings settings, ActionListener onNext, ActionListener onRestart,
+                      ActionListener onMenu) {
         super(new BorderLayout());
-        gamePanel = new GamePanel(mapPath);
+        this.settings = settings;
+        gamePanel = new GamePanel(settings);
         hudPanel = new HudPanel(gamePanel);
-        hasNext = MapList.getNext(mapPath) != null;
+        hasNext = MapList.getNext(settings.getMapPath()) != null;
 
         // Komponen di dalam komponen: overlay dipasang DI DALAM kanvas. Swing menggambar induk dulu,
         // baru anaknya, sehingga overlay selalu tampil di atas gambar game
@@ -44,7 +47,7 @@ public class GameScreen extends JPanel {
 
         add(hudPanel, BorderLayout.NORTH);
         add(gamePanel, BorderLayout.CENTER);
-        add(createStatusBar(mapPath), BorderLayout.SOUTH);
+        add(createStatusBar(), BorderLayout.SOUTH);
 
         // SWING TIMER menjalankan lambda setiap 100 ms DI THREAD TAMPILAN (Event Dispatch Thread, EDT).
         // Komponen Swing tidak aman diubah dari thread lain. Jika game loop memanggil setText sendiri,
@@ -55,8 +58,8 @@ public class GameScreen extends JPanel {
     }
 
     // Baris pertama: peta yang dipakai atau pesan kesalahannya (Tahap 09). Baris kedua: petunjuk tombol
-    private JPanel createStatusBar(String mapPath) {
-        JLabel mapLabel = createStatusLabel("Peta: " + MapList.getName(mapPath), Theme.TEXT);
+    private JPanel createStatusBar() {
+        JLabel mapLabel = createStatusLabel(getGameInfo(), Theme.TEXT);
         if (gamePanel.getMapError() != null) {
             mapLabel = createStatusLabel("Peta gagal dimuat: " + gamePanel.getMapError()
                     + ". Memakai peta cadangan.", Theme.ERROR);
@@ -67,9 +70,13 @@ public class GameScreen extends JPanel {
         bar.setBackground(Theme.PANEL);
         bar.setBorder(BorderFactory.createEmptyBorder(2, 16, 4, 16));
         bar.add(mapLabel);
-        bar.add(createStatusLabel("Gerak: WASD atau panah   |   Ramuan: SPASI atau F   |   Jeda: P atau ESC",
-                Theme.TEXT));
+        bar.add(createStatusLabel("Gerak: WASD / panah   |   Serang: SPASI   |   "
+                + "Ramuan: 1 Hati, 2 Kilat, 3 Tameng   |   Jeda: P / ESC", Theme.TEXT));
         return bar;
+    }
+
+    private String getGameInfo() {
+        return "Peta " + MapList.getName(settings.getMapPath()) + "   |   Level " + settings.getDifficulty();
     }
 
     private static JLabel createStatusLabel(String text, Color color) {
@@ -97,8 +104,9 @@ public class GameScreen extends JPanel {
     private void showState() {
         Player player = gamePanel.getPlayer();
         hudPanel.refresh(); // supaya HUD dan overlay menampilkan angka yang sama
-        overlay.showState(gamePanel.getState(), player.getScore(),
-                player.getItemCount(Player.ITEM_COIN), gamePanel.getTotalCoins(), hasNext);
+        String coins = "Koin " + player.getItemCount(Player.ITEM_COIN) + " dari " + gamePanel.getTotalCoins();
+        overlay.showState(gamePanel.getState(), player.getName() + ": nilai " + player.getScore(),
+                getGameInfo() + "   |   " + coins, hasNext);
         gamePanel.requestFocusInWindow();
     }
 }

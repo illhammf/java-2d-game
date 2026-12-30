@@ -4,6 +4,8 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.util.EnumMap;
+import java.util.Map;
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -14,13 +16,19 @@ import javax.swing.JPanel;
 public class HudPanel extends JPanel {
 
     static final int HEIGHT_PX = 48;
-    private static final int ICON_SIZE = 34;
+    private static final int ICON_SIZE = 32;
+    // Lebar tetap, supaya label tidak bergeser-geser saat angkanya bertambah panjang
+    private static final int NAME_WIDTH = 185;
+    private static final int COIN_WIDTH = 95;
+    private static final int SCORE_WIDTH = 90;
+    private static final int POTION_WIDTH = 60;
 
     private final GamePanel gamePanel; // sumber data yang ditampilkan
     private final JLabel nameLabel = createLabel(new Player("HUD", 0, 0, GamePanel.TILE_SIZE));
     private final JLabel coinLabel = createLabel(new Coin(0, 0));
     private final JLabel scoreLabel = createLabel(null);
-    private final JLabel potionLabel = createLabel(new Potion(0, 0));
+    // Satu label untuk setiap jenis ramuan. ENUMMAP = Map yang kuncinya enum, urutannya sama dengan urutan di enum
+    private final Map<PotionType, JLabel> potionLabels = new EnumMap<>(PotionType.class);
     private final HeartsBar heartsBar = new HeartsBar();
 
     public HudPanel(GamePanel gamePanel) {
@@ -31,12 +39,22 @@ public class HudPanel extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 10)); // jarak kosong di kanan
 
         // FLOWLAYOUT menata komponen berurutan dari kiri, seperti kata dalam satu baris tulisan
-        JPanel info = new JPanel(new FlowLayout(FlowLayout.LEFT, 18, 7));
+        JPanel info = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 8));
         info.setOpaque(false); // tembus pandang, sehingga warna HudPanel yang terlihat
+        nameLabel.putClientProperty("html.disable", true); // alasannya sama seperti di OverlayPanel
+        nameLabel.setPreferredSize(new Dimension(NAME_WIDTH, ICON_SIZE)); // nama yang terlalu panjang dipotong "..."
+        coinLabel.setPreferredSize(new Dimension(COIN_WIDTH, ICON_SIZE));
+        scoreLabel.setPreferredSize(new Dimension(SCORE_WIDTH, ICON_SIZE));
         info.add(nameLabel);
         info.add(coinLabel);
         info.add(scoreLabel);
-        info.add(potionLabel); // paling akhir, supaya petunjuknya tidak menggeser label lain
+        for (PotionType type : PotionType.values()) {
+            JLabel label = createLabel(new Potion(0, 0, type));
+            label.setIconTextGap(0);
+            label.setPreferredSize(new Dimension(POTION_WIDTH, ICON_SIZE));
+            potionLabels.put(type, label);
+            info.add(label);
+        }
 
         add(info, BorderLayout.CENTER);
         add(heartsBar, BorderLayout.EAST);
@@ -59,14 +77,18 @@ public class HudPanel extends JPanel {
     public void refresh() {
         Player player = gamePanel.getPlayer();
         nameLabel.setText(player.getName());
-        scoreLabel.setText("Skor: " + player.getScore());
+        scoreLabel.setText("Nilai: " + player.getScore());
         coinLabel.setText(player.getItemCount(Player.ITEM_COIN) + " / " + gamePanel.getTotalCoins());
 
-        String potionText = "" + player.getItemCount(Player.ITEM_POTION); // "" + angka = angka menjadi teks
-        if (player.canUseItem(Player.ITEM_POTION)) { // petunjuk hanya tampil jika ramuan memang bisa dipakai
-            potionText += " (tekan SPASI / F)";
+        for (PotionType type : PotionType.values()) {
+            JLabel label = potionLabels.get(type);
+            label.setText("x" + player.getItemCount(type.getLabel()));
+            if (player.canUsePotion(type)) { // putih = bisa dipakai sekarang, redup = habis atau belum berguna
+                label.setForeground(Theme.TEXT);
+            } else {
+                label.setForeground(Theme.DIM);
+            }
         }
-        potionLabel.setText(potionText);
         heartsBar.setEnergy(player.getEnergy());
     }
 }

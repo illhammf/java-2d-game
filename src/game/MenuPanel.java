@@ -11,21 +11,29 @@ import java.awt.GridLayout;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JTextField;
 import javax.swing.Timer;
 
 // MenuPanel: kartu "menu", layar pertama yang dilihat pemain
 public class MenuPanel extends JPanel {
 
     private static final int FRAME_DELAY = 25; // milidetik, sekitar 40 gambar per detik
+    private static final int MAX_NAME = 30;    // huruf
+    private static final double HEART_ENERGY = 20; // energi satu hati, untuk keterangan level
 
+    private final JTextField nameField = new JTextField(); // kotak isian satu baris
     // JCOMBOBOX: daftar pilihan. <MapChoice> = generics seperti pada List (Tahap 10)
     private final JComboBox<MapChoice> mapBox = new JComboBox<>();
+    // Isinya langsung dari enum: values() mengembalikan array semua pilihan, sesuai urutan penulisannya
+    private final JComboBox<Difficulty> levelBox = new JComboBox<>(Difficulty.values());
     private final JButton startButton = new GameButton("Mulai", Theme.BUTTON_MAIN);
     private final MapPreview preview = new MapPreview();
     private final JLabel infoLabel = createLabel("", 13);
+    private final JLabel levelLabel = createLabel("", 13);
 
     private final WavyTitle title = new WavyTitle("Java 2D Game", GameScreen.WIDTH_PX, 100);
     private final MenuScene scene = new MenuScene();
@@ -37,7 +45,10 @@ public class MenuPanel extends JPanel {
         setPreferredSize(new Dimension(GameScreen.WIDTH_PX, GameScreen.HEIGHT_PX));
         setBorder(BorderFactory.createEmptyBorder(16, 0, 110, 0)); // ruang di bawah untuk pemain yang berlari
 
-        mapBox.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 15));
+        Font inputFont = new Font(Font.SANS_SERIF, Font.PLAIN, 15);
+        nameField.setFont(inputFont);
+        mapBox.setFont(inputFont);
+        levelBox.setFont(inputFont);
         for (MapChoice choice : MapList.getMaps()) {
             mapBox.addItem(choice);
         }
@@ -46,6 +57,7 @@ public class MenuPanel extends JPanel {
         }
         selectMap(initialMap.replace('\\', '/')); // Windows juga menerima maps\map01.txt
         mapBox.addActionListener(e -> updatePreview()); // dijalankan setiap kali pilihan berganti
+        levelBox.addActionListener(e -> updatePreview());
         updatePreview();
 
         // EVENT HANDLING: Swing memanggil kode kita saat sesuatu terjadi, bukan kita yang terus memeriksa.
@@ -56,19 +68,29 @@ public class MenuPanel extends JPanel {
         JButton exitButton = new GameButton("Keluar", Theme.BUTTON);
         exitButton.addActionListener(e -> confirmExit());
 
+        JPanel smallButtons = new JPanel(new GridLayout(1, 2, 10, 0)); // dua tombol bersebelahan
+        smallButtons.setOpaque(false);
+        smallButtons.add(helpButton);
+        smallButtons.add(exitButton);
+
         // GRIDLAYOUT(0, 1): satu kolom dengan jumlah baris mengikuti isinya, semua kotak berukuran sama
-        JPanel form = new JPanel(new GridLayout(0, 1, 0, 12));
+        JPanel form = new JPanel(new GridLayout(0, 1, 0, 14));
         form.setOpaque(false);
-        form.add(createLabel("Pilih peta:", 16));
-        form.add(mapBox);
+        form.add(createRow("Nama", nameField));
+        form.add(createRow("Peta", mapBox));
+        form.add(createRow("Level", levelBox));
         form.add(startButton);
-        form.add(helpButton);
-        form.add(exitButton);
+        form.add(smallButtons);
+
+        JPanel infoLines = new JPanel(new GridLayout(2, 1, 0, 2));
+        infoLines.setOpaque(false);
+        infoLines.add(infoLabel);
+        infoLines.add(levelLabel);
 
         JPanel mapInfo = new JPanel(new BorderLayout(0, 10));
         mapInfo.setOpaque(false);
         mapInfo.add(preview, BorderLayout.CENTER);
-        mapInfo.add(infoLabel, BorderLayout.SOUTH);
+        mapInfo.add(infoLines, BorderLayout.SOUTH);
 
         JPanel box = new RoundedPanel(new BorderLayout(24, 0), 24);
         box.add(mapInfo, BorderLayout.WEST);
@@ -79,6 +101,18 @@ public class MenuPanel extends JPanel {
         center.add(box);
         add(title, BorderLayout.NORTH);
         add(center, BorderLayout.CENTER);
+    }
+
+    // Satu baris isian: tulisan di kiri, komponennya mengisi sisa tempat.
+    // Parameter bertipe JComponent, jadi berlaku untuk JTextField maupun JComboBox (POLYMORPHISM)
+    private static JPanel createRow(String text, JComponent input) {
+        JLabel label = createLabel(text, 15);
+        label.setPreferredSize(new Dimension(50, 36)); // lebar sama, supaya semua isian sejajar
+        JPanel row = new JPanel(new BorderLayout(8, 0));
+        row.setOpaque(false);
+        row.add(label, BorderLayout.WEST);
+        row.add(input, BorderLayout.CENTER);
+        return row;
     }
 
     private static JLabel createLabel(String text, int fontSize) {
@@ -104,13 +138,31 @@ public class MenuPanel extends JPanel {
     // Peta yang rusak tetap punya pratinjau, karena GamePanel memakai peta cadangan (Tahap 09)
     private void updatePreview() {
         MapChoice choice = mapBox.getItemAt(mapBox.getSelectedIndex());
-        GamePanel panel = new GamePanel(choice.getPath());
+        Difficulty level = getSelectedLevel();
+        GamePanel panel = new GamePanel(getSettings());
         preview.showMap(panel);
         if (panel.getMapError() == null) {
-            setInfo(panel.getTotalCoins() + " koin. " + choice.getDescription(), Theme.TEXT);
+            setInfo(panel.getTotalCoins() + " koin acak. " + choice.getDescription(), Theme.TEXT);
         } else {
             setInfo(panel.getMapError(), Theme.ERROR);
         }
+        levelLabel.setText("+" + level.getExtraChasers() + " pengejar. Tersentuh musuh: -"
+                + level.getDamage() / HEART_ENERGY + " hati");
+    }
+
+    // VALIDASI isian: nama dipakai di layar nilai, jadi tidak boleh kosong. Pesannya tampil di menu,
+    // lalu fokus dikembalikan ke kotak nama supaya pemain bisa langsung mengetik
+    public boolean checkName() {
+        String name = nameField.getText().trim();
+        if (name.isEmpty()) {
+            setInfo("Isi namamu dulu sebelum mulai", Theme.ERROR);
+        } else if (name.length() > MAX_NAME) {
+            setInfo("Nama paling panjang " + MAX_NAME + " huruf", Theme.ERROR);
+        } else {
+            return true;
+        }
+        nameField.requestFocusInWindow();
+        return false;
     }
 
     private void setInfo(String text, Color color) {
@@ -139,8 +191,19 @@ public class MenuPanel extends JPanel {
 
     public JButton getStartButton() { return startButton; }
 
+    public JTextField getNameField() { return nameField; }
+
     public String getSelectedMap() {
         return mapBox.getItemAt(mapBox.getSelectedIndex()).getPath();
+    }
+
+    private Difficulty getSelectedLevel() {
+        return levelBox.getItemAt(levelBox.getSelectedIndex());
+    }
+
+    // Mengumpulkan semua isian menjadi satu object untuk dikirim ke permainan
+    public GameSettings getSettings() {
+        return new GameSettings(nameField.getText().trim(), getSelectedMap(), getSelectedLevel());
     }
 
     // JOPTIONPANE: dialog siap pakai. "this" = komponen induk, supaya dialog muncul di tengah jendela

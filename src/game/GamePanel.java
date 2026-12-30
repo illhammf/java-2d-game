@@ -4,7 +4,10 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Point;
+import java.awt.Rectangle;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import javax.swing.JPanel;
@@ -17,12 +20,16 @@ import javax.swing.SwingUtilities;
 public class GamePanel extends JPanel implements Runnable {
 
     static final int TILE_SIZE = 48;
-    static final int COLUMNS = 16;
+    static final int COLUMNS = 16; // ukuran LAYAR dalam petak. Petanya boleh lebih besar (lihat TileMap)
     static final int ROWS = 12;
     static final int WIDTH_PX = TILE_SIZE * COLUMNS;  // 768
     static final int HEIGHT_PX = TILE_SIZE * ROWS;    // 576
     static final int FPS = 60;
     private static final int PATROL_SPEED = 2; // pergeseran musuh per frame
+
+    private static final int MAX_SCORE = 100;       // nilai jika semua koin terkumpul
+    private static final int COIN_DISTANCE = 3;     // jarak minimal koin dari titik awal pemain, dalam petak
+    private static final int CHASER_DISTANCE = 10;  // pengejar tambahan tidak boleh muncul di dekat pemain
 
     private final Player player;
     private final TileMap tileMap;
@@ -46,31 +53,70 @@ public class GamePanel extends JPanel implements Runnable {
     private final int totalCoins;
     private String mapError; // null = peta berhasil dimuat
 
-    public GamePanel(String mapPath) {
+    public GamePanel(GameSettings settings) {
         super(new BorderLayout()); // overlay yang dipasang di CENTER akan menutupi seluruh kanvas
         setPreferredSize(new Dimension(WIDTH_PX, HEIGHT_PX));
         setBackground(Theme.GRASS);
         setFocusable(true);   // JPanel biasanya tidak bisa menerima fokus, padahal keyboard membutuhkannya
         addKeyListener(keys); // keys diberi tahu setiap kali ada tombol ditekan atau dilepas
 
-        MapData data = loadMap(mapPath);
+        Difficulty difficulty = settings.getDifficulty();
+        MapData data = loadMap(settings.getMapPath());
         tileMap = new TileMap(data.getTiles());
-        player = createPlayer(data.getPlayer());
+        player = createPlayer(data.getPlayer(), settings.getPlayerName());
+        player.setTouchDamage(difficulty.getDamage());
+
+        // Tempat yang sudah dipakai ramuan dan musuh tidak ikut diacak
+        List<EntitySpawn> used = new ArrayList<>(data.getPotions());
+        used.addAll(data.getEnemies());
+        Point start = new Point(data.getPlayer().getCol(), data.getPlayer().getRow());
+        RandomTiles freeTiles = new RandomTiles(tileMap, start, used);
 
         // URUTAN DAFTAR = URUTAN GAMBAR: yang digambar belakangan menutupi yang sebelumnya.
         // Karena itu urutannya koin, ramuan, musuh, lalu pemain PALING AKHIR.
         // add menaruh di posisi terakhir, jadi ukuran dan nomor kotak tidak perlu diurus lagi
-        for (EntitySpawn spawn : data.getCoins()) {
-            entities.add(new Coin(spawn.getCol(), spawn.getRow()));
-        }
+        totalCoins = addCoins(data.getCoins().size(), freeTiles);
         for (EntitySpawn spawn : data.getPotions()) {
-            entities.add(new Potion(spawn.getCol(), spawn.getRow()));
+            entities.add(createPotion(spawn));
         }
         for (EntitySpawn spawn : data.getEnemies()) {
-            entities.add(createEnemy(spawn));
+            entities.add(createEnemy(spawn, difficulty));
         }
+        addChasers(difficulty, freeTiles);
         entities.add(player);
-        totalCoins = data.getCoins().size();
+    }
+
+    // Menaruh koin di petak acak. Mengembalikan jumlah koin yang benar-benar terpasang.
+    //
+    // MAX_SCORE dibagi rata ke semua koin, sehingga mengambil SEMUA koin selalu bernilai tepat 100.
+    // Jika tidak habis dibagi, sisanya diberikan satu-satu. Contoh 8 koin: 100 / 8 = 12 sisa 4,
+    // jadi empat koin pertama bernilai 13 dan empat lainnya 12
+    private int addCoins(int count, RandomTiles freeTiles) {
+        List<Point> places = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            Point place = freeTiles.take(COIN_DISTANCE);
+            if (place != null) { // null = petak kosongnya habis
+                places.add(place);
+            }
+        }
+        for (int i = 0; i < places.size(); i++) {
+            int value = MAX_SCORE / places.size();
+            if (i < MAX_SCORE % places.size()) {
+                value++;
+            }
+            entities.add(new Coin(places.get(i).x, places.get(i).y, value));
+        }
+        return places.size();
+    }
+
+    // Pengejar tambahan sesuai tingkat kesulitan, di luar yang sudah tertulis di file peta
+    private void addChasers(Difficulty difficulty, RandomTiles freeTiles) {
+        for (int i = 0; i < difficulty.getExtraChasers(); i++) {
+            Point place = freeTiles.take(CHASER_DISTANCE);
+            if (place != null) {
+                entities.add(createEnemy(new EntitySpawn(MapLoader.CHASER, place.x, place.y), difficulty));
+            }
+        }
     }
 
     // Memuat peta dari file. Jika gagal, game TETAP berjalan dengan peta cadangan.
@@ -94,39 +140,47 @@ public class GamePanel extends JPanel implements Runnable {
         return MapLoader.loadFallback();
     }
 
-    // P menandai petak pijakan. Pemain muncul setengah petak ke kiri-atas, sehingga pada map01
-    // posisinya sama dengan tahap sebelumnya: (360, 264)
-    private Player createPlayer(EntitySpawn spawn) {
+    // P menandai petak pijakan. Pemain muncul setengah petak ke kiri-atas dari petak itu
+    private Player createPlayer(EntitySpawn spawn, String name) {
         int startX = spawn.getCol() * TILE_SIZE;
         int startY = spawn.getRow() * TILE_SIZE - TILE_SIZE / 2;
         if (!tileMap.isSolid(spawn.getCol() - 1, spawn.getRow())) {
             startX -= TILE_SIZE / 2; // hanya jika petak kirinya bebas, supaya kaki tidak terjepit pohon
         }
-        return new Player("Ilham Firmansyah", startX, startY, TILE_SIZE, keys);
+        return new Player(name, startX, startY, TILE_SIZE, keys);
     }
 
     // File peta tidak menyimpan arah, jadi dipakai aturan: musuh mulai bergerak ke arah TENGAH peta.
     // Contoh: musuh horizontal di sisi kanan mulai ke kiri, musuh vertikal di atas mulai ke bawah
-    private Enemy createEnemy(EntitySpawn spawn) {
+    private Enemy createEnemy(EntitySpawn spawn, Difficulty difficulty) {
         int col = spawn.getCol();
         int row = spawn.getRow();
         int dx = PATROL_SPEED;
         int dy = PATROL_SPEED;
-        if (col >= COLUMNS / 2) {
+        if (col >= tileMap.getColumns() / 2) {
             dx = -PATROL_SPEED;
         }
-        if (row >= ROWS / 2) {
+        if (row >= tileMap.getRows() / 2) {
             dy = -PATROL_SPEED;
         }
 
         return switch (spawn.getSymbol()) {
-            case MapLoader.CHASER -> new ChaserEnemy(col, row, 0, dy, player);
+            case MapLoader.CHASER -> new ChaserEnemy(col, row, 0, dy, player, difficulty);
             case MapLoader.ENEMY_VERTICAL -> new Enemy(col, row, 0, dy);
             case MapLoader.SLIME -> new SlimeEnemy(col, row);
             case MapLoader.BAT -> new BatEnemy(col, row, dx, dy / 2);
             case MapLoader.GHOST -> new GhostEnemy(col, row, dx);
             default -> new Enemy(col, row, dx, 0); // simbol E; simbol lain sudah ditolak MapLoader
         };
+    }
+
+    private Potion createPotion(EntitySpawn spawn) {
+        PotionType type = switch (spawn.getSymbol()) {
+            case MapLoader.POTION_SPEED -> PotionType.SPEED;
+            case MapLoader.POTION_SHIELD -> PotionType.SHIELD;
+            default -> PotionType.HEAL; // simbol R
+        };
+        return new Potion(spawn.getCol(), spawn.getRow(), type);
     }
 
     // ---- GETTER untuk HUD, overlay, dan bilah status ----
@@ -184,12 +238,14 @@ public class GamePanel extends JPanel implements Runnable {
         checkPause();
         if (state == GameState.PLAYING) {
             updateEntities(); // semua entity bergerak
+            checkAttack();    // akibat ayunan pedang
             checkTouches();   // akibat bersentuhan dengan pemain
             addEffects();     // tulisan dan percikan yang baru muncul
             removeEntities(); // keluarkan entity yang sudah selesai dari daftar
             checkResult();    // kalah atau menang?
         } else {
-            keys.takePotionRequest(); // dibuang, supaya SPASI saat jeda tidak memakai ramuan setelah lanjut
+            keys.takePotionRequest(); // dibuang, supaya tombol yang ditekan saat jeda tidak bekerja setelah lanjut
+            keys.takeAttackRequest();
         }
     }
 
@@ -233,6 +289,17 @@ public class GamePanel extends JPanel implements Runnable {
         }
     }
 
+    // Sama seperti checkTouches: tidak ada pertanyaan "apakah ini musuh?". Semua yang terkena diberi tahu lewat
+    // onHit. Koin dan ramuan memakai versi bawaan Entity, jadi tidak terjadi apa-apa
+    private void checkAttack() {
+        Rectangle area = player.getAttackArea();
+        for (Entity e : entities) {
+            if (e.getHitbox().intersects(area)) {
+                e.onHit();
+            }
+        }
+    }
+
     // GamePanel hanya tahu "ada yang tersentuh". Akibatnya ditentukan oleh onTouch masing-masing
     private void checkTouches() {
         for (Entity e : entities) {
@@ -267,9 +334,46 @@ public class GamePanel extends JPanel implements Runnable {
         Graphics2D g2 = (Graphics2D) g; // object aslinya memang Graphics2D, yang kemampuannya lebih lengkap
         Theme.smooth(g2);
 
+        // KAMERA: yang bergeser bukan pemain, melainkan seluruh dunia ke arah sebaliknya. Bayangkan melihat peta
+        // besar lewat bingkai foto: saat bingkai digeser ke kanan, gambar di dalamnya tampak bergeser ke kiri.
+        // Posisi semua entity tetap dihitung dari pojok peta, jadi tabrakan dan BFS tidak perlu diubah.
+        // translate dikerjakan pada salinan, supaya overlay di atas kanvas tidak ikut bergeser
+        //
+        // Pada layar berskala, misalnya 125%, posisi kamera bisa jatuh di pecahan piksel (6 x 1,25 = 7,5). Gambar tanah
+        // yang besar lalu harus dihitung ulang piksel demi piksel dan game tersendat, jadi posisinya dibulatkan dulu
+        Graphics2D world = (Graphics2D) g2.create();
+        double scale = g2.getTransform().getScaleX();
+        world.translate(-Math.round(getCameraX() * scale) / scale, -Math.round(getCameraY() * scale) / scale);
+        drawWorld(world);
+        world.dispose();
+    }
+
+    // Menggambar seluruh dunia tanpa kamera. Dipakai juga oleh MapPreview di menu
+    void drawWorld(Graphics2D g2) {
         tileMap.draw(g2, TILE_SIZE);
         for (Entity e : entities) {
-            e.draw(g2);
+            // Entity di luar layar dilewati. Diberi ruang satu petak, karena tulisan dan bayangan melebihi petaknya
+            if (g2.hitClip(e.getX() - TILE_SIZE, e.getY() - TILE_SIZE, TILE_SIZE * 3, TILE_SIZE * 3)) {
+                e.draw(g2);
+            }
         }
+    }
+
+    // Ukuran seluruh peta dalam piksel
+    int getMapWidth() { return tileMap.getColumns() * TILE_SIZE; }
+    int getMapHeight() { return tileMap.getRows() * TILE_SIZE; }
+
+    // Titik dunia yang tampil di pojok kiri atas layar. Pemain diusahakan di tengah
+    int getCameraX() {
+        return limitCamera(player.getX() + (TILE_SIZE - WIDTH_PX) / 2, getMapWidth() - WIDTH_PX);
+    }
+
+    int getCameraY() {
+        return limitCamera(player.getY() + (TILE_SIZE - HEIGHT_PX) / 2, getMapHeight() - HEIGHT_PX);
+    }
+
+    // Kamera berhenti di tepi peta, sehingga bagian di luar peta tidak pernah terlihat
+    private int limitCamera(int position, int max) {
+        return Math.max(0, Math.min(max, position));
     }
 }

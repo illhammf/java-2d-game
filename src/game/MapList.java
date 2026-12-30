@@ -10,11 +10,11 @@ public class MapList {
 
     // List.of membuat daftar yang isinya tidak bisa diubah. Urutannya = urutan bermain
     private static final List<MapChoice> MAPS = List.of(
-            new MapChoice("1. Padang Rumput", "maps/map01.txt", "Mudah: musuh patroli dan satu pengejar"),
-            new MapChoice("2. Danau Kembar", "maps/map02.txt", "Mudah: slime pelompat di tepi danau"),
-            new MapChoice("3. Hutan Hantu", "maps/map03.txt", "Sedang: hantu yang bisa menghilang"),
-            new MapChoice("4. Rawa Slime", "maps/map04.txt", "Sedang: jembatan sempit dan banyak slime"),
-            new MapChoice("5. Sarang Monster", "maps/map05.txt", "Sulit: semua jenis musuh berkumpul"));
+            new MapChoice("1. Padang Rumput", "maps/map01.txt", "Penjaga dan satu pengejar"),
+            new MapChoice("2. Danau Kembar", "maps/map02.txt", "Slime pelompat di tepi danau"),
+            new MapChoice("3. Hutan Hantu", "maps/map03.txt", "Hantu yang bisa menghilang"),
+            new MapChoice("4. Rawa Slime", "maps/map04.txt", "Jembatan sempit dan banyak slime"),
+            new MapChoice("5. Sarang Monster", "maps/map05.txt", "Semua jenis musuh berkumpul"));
 
     private static final List<MapChoice> BROKEN_MAPS = List.of(
             new MapChoice("kolom-kurang" + BROKEN, "maps/rusak/kolom-kurang.txt", ""),

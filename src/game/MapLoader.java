@@ -11,14 +11,17 @@ import java.util.List;
 // pemanggil (GamePanel), karena hanya pemanggil yang tahu apakah game masih bisa dilanjutkan
 public class MapLoader {
 
-    // Simbol di file peta. Petak di bawah pemain, koin, ramuan, dan musuh dianggap rumput
+    // Simbol di file peta. Petak di bawah pemain, koin, ramuan, dan musuh dianggap rumput.
+    // Sejak Tahap 13 simbol C hanya menentukan JUMLAH koin. Tempatnya diacak setiap permainan dimulai
     static final char TREE = '#';
     static final char GRASS = '.';
     static final char ROAD = '=';
     static final char WATER = '~';
     static final char PLAYER = 'P';
     static final char COIN = 'C';
-    static final char POTION = 'R';
+    static final char POTION_HEAL = 'R';
+    static final char POTION_SPEED = 'K';
+    static final char POTION_SHIELD = 'T';
     static final char ENEMY_HORIZONTAL = 'E';
     static final char ENEMY_VERTICAL = 'V';
     static final char CHASER = 'H';
@@ -29,18 +32,24 @@ public class MapLoader {
     // Peta cadangan berupa teks, isinya sama dengan maps/map01.txt.
     // Tanda """ adalah TEXT BLOCK: String yang boleh ditulis dalam beberapa baris
     private static final String FALLBACK = """
-            ################
-            #.....C=.....CV#
-            #.##...=.C..#..#
-            #.#E...=....#R.#
-            #......=.......#
-            #==============#
-            #.C....=P...C..#
-            #...#..=.....E.#
-            #..##..=..###..#
-            #H...C.=.C.....#
-            #..R...=.....C.#
-            ################""";
+            ########################
+            #..........=...........#
+            #.R..C..#..=C.V#.....K.#
+            #C.##...#..=...#.C.##..#
+            #..#.......=........#..#
+            #..E....C..=...........#
+            #.#...#....=.....#...#.#
+            #.C........=...........#
+            #======================#
+            #..........=P..........#
+            #..........=......C....#
+            #H#.#.#....=.....#.#.#.#
+            #...C......=........EC.#
+            #..#...##..=...##...#..#
+            #..##...#V.=...#...##..#
+            #.T.....#..=...#.....R.#
+            #.........C=...........#
+            ########################""";
 
     // THROWS: mengumumkan bahwa method ini bisa gagal dengan dua cara, dan pemanggil wajib mengurusnya.
     //   IOException        = file tidak ada atau tidak bisa dibaca
@@ -79,30 +88,33 @@ public class MapLoader {
         if (count == 0) {
             throw new MapFormatException(1, "file peta kosong");
         }
+        // Peta boleh lebih besar dari layar, karena ada kamera. Yang ditolak hanya peta yang lebih KECIL,
+        // sebab sisa layarnya akan kosong
         if (count < GamePanel.ROWS) {
             throw new MapFormatException(count + 1,
-                    "tidak ada, peta hanya " + count + " baris, seharusnya " + GamePanel.ROWS);
+                    "tidak ada, peta hanya " + count + " baris, minimal " + GamePanel.ROWS);
         }
-        if (count > GamePanel.ROWS) {
-            throw new MapFormatException(GamePanel.ROWS + 1, "baris berlebih, seharusnya " + GamePanel.ROWS);
+        int columns = lines.get(0).length(); // baris pertama menentukan lebar peta, baris lain harus sama
+        if (columns < GamePanel.COLUMNS) {
+            throw new MapFormatException(1, "jumlah kolom " + columns + ", minimal " + GamePanel.COLUMNS);
         }
 
         // Di Tahap 09 peta dibaca DUA KALI: putaran pertama hanya menghitung, karena ukuran array
         // harus diketahui sebelum array dibuat. ArrayList bertambah sendiri, jadi cukup SATU putaran
         // dan tidak ada lagi nomor kotak yang harus dinaikkan dengan tangan
-        int[][] tiles = new int[GamePanel.ROWS][GamePanel.COLUMNS]; // ukurannya pasti, jadi tetap array
+        int[][] tiles = new int[count][columns]; // ukurannya sudah pasti, jadi tetap array
         EntitySpawn player = null;
         List<EntitySpawn> coins = new ArrayList<>();
         List<EntitySpawn> potions = new ArrayList<>();
         List<EntitySpawn> enemies = new ArrayList<>();
-        for (int row = 0; row < GamePanel.ROWS; row++) {
+        for (int row = 0; row < count; row++) {
             String line = lines.get(row);
             int lineNumber = row + 1; // indeks mulai dari 0, nomor baris di editor mulai dari 1
-            if (line.length() != GamePanel.COLUMNS) {
+            if (line.length() != columns) {
                 throw new MapFormatException(lineNumber,
-                        "jumlah kolom " + line.length() + ", seharusnya " + GamePanel.COLUMNS);
+                        "jumlah kolom " + line.length() + ", seharusnya " + columns);
             }
-            for (int col = 0; col < GamePanel.COLUMNS; col++) {
+            for (int col = 0; col < columns; col++) {
                 char symbol = line.charAt(col);
                 switch (symbol) {
                     case GRASS -> { } // tidak perlu diisi, nilai awal petak sudah 0 = rumput
@@ -110,7 +122,8 @@ public class MapLoader {
                     case ROAD -> tiles[row][col] = TileMap.ROAD;
                     case WATER -> tiles[row][col] = TileMap.WATER;
                     case COIN -> coins.add(new EntitySpawn(symbol, col, row));
-                    case POTION -> potions.add(new EntitySpawn(symbol, col, row));
+                    case POTION_HEAL, POTION_SPEED, POTION_SHIELD ->
+                            potions.add(new EntitySpawn(symbol, col, row));
                     case ENEMY_HORIZONTAL, ENEMY_VERTICAL, CHASER, SLIME, BAT, GHOST ->
                             enemies.add(new EntitySpawn(symbol, col, row));
                     case PLAYER -> {
