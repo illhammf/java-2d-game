@@ -9,6 +9,22 @@ The game is built in stages. Each stage applies one course topic and has its own
 
 > The in-game text, code comments, and stage write-ups are in Indonesian. Class, method, and variable names are in English.
 
+[![Java 2D Game website](screenshots/tahap-16_web.png)](https://illhammf.github.io/java-2d-game/)
+
+**[Visit the website](https://illhammf.github.io/java-2d-game/)** (in Indonesian) | **[See the latest release](https://github.com/illhammf/java-2d-game/releases/latest)**
+
+## Download and play
+No JDK and no compiling needed.
+
+| Computer | Download | How to open |
+|---|---|---|
+| Windows | [java-2d-game-windows.zip](https://github.com/illhammf/java-2d-game/releases/latest/download/java-2d-game-windows.zip) | extract the ZIP, then open `Java 2D Game.exe` |
+| macOS, Linux, or any computer with Java 17 or newer | [java-2d-game-jar.zip](https://github.com/illhammf/java-2d-game/releases/latest/download/java-2d-game-jar.zip) | extract the ZIP, then run `java -jar java-2d-game.jar` from its folder |
+
+If Windows shows a SmartScreen warning, click **More info**, then **Run anyway**. The warning appears because the app is not signed with a paid certificate.
+
+To start, type your name in **Nama**, pick a map (**Peta**) and a difficulty (**Level**), then click **Mulai**. The game then asks two questions: whether this is a graded run or free play, and whether you want a time limit.
+
 ## Screenshots
 | Menu | Gameplay |
 |---|---|
@@ -22,8 +38,8 @@ The game is built in stages. Each stage applies one course topic and has its own
 | ![Stage 01](screenshots/tahap-01.png) | ![Stage 05](screenshots/tahap-05.png) | ![Stage 08](screenshots/tahap-08.png) | ![Stage 14](screenshots/tahap-14_ingame.png) |
 | window and player | map and coins | enemies | camera, time limit, and minimap |
 
-## Running the game
-You need **JDK 25** and **Git**. Installation steps are in the [setup guide](docs/persiapan.md) (in Indonesian). The commands below are for Windows PowerShell.
+## Running from source
+To read and change the code, you need **JDK 25** and **Git**. Installation steps are in the [setup guide](docs/persiapan.md) (in Indonesian). The commands below are for Windows PowerShell.
 ```powershell
 git clone https://github.com/illhammf/java-2d-game.git
 cd java-2d-game
@@ -31,8 +47,6 @@ javac -d out src/game/*.java
 java -cp out game.Main
 ```
 Run it from the repository root, because the game loads its maps from the `maps` folder.
-
-To start, type your name in **Nama**, pick a map (**Peta**) and a difficulty (**Level**), then click **Mulai**. The game then asks two questions: whether this is a graded run or free play, and whether you want a time limit.
 
 ## How to play
 Collect every coin to score 100. Coins are placed at random each time a game starts.
@@ -45,7 +59,7 @@ A yellow arrow points to the nearest coin, and the minimap in the corner shows t
 
 After choosing a mode, set the time limit: type 10 to 600 seconds and click **Pakai Waktu**, or choose **Tanpa Waktu** for no limit. When time runs out, the coins you already have still count.
 
-The scoreboard is stored in `hasil/papan-nilai.csv` and opens in Excel. Keep the file closed while playing, because Excel locks it.
+The scoreboard is stored in `hasil/papan-nilai.csv`, inside the game folder, and opens in Excel. Keep the file closed while playing, because Excel locks it.
 
 | Key | Action |
 |---|---|
@@ -102,6 +116,7 @@ Start with Stage 01 and work through them in order. The linked write-ups are in 
 | [13](docs/tahap-13.md) | - | Extension: topics combined | difficulty levels, camera, sword, score |
 | [14](docs/tahap-14.md) | - | Extension: topics combined | scoreboard, time limit, sound, minimap |
 | [15](docs/tahap-15.md) | - | Extension: topics combined | time limit choice, potion keys, returning enemies |
+| [16](docs/tahap-16.md) | - | Extension: release | downloads, automated releases, website |
 
 ## Repository layout
 | Folder | Contents |
@@ -111,6 +126,9 @@ Start with Stage 01 and work through them in order. The linked write-ups are in 
 | [maps](maps) | map files, including some that are broken on purpose |
 | [docs](docs) | write-up and exercises for each stage |
 | [screenshots](screenshots) | images from each stage |
+| [site](site) | the website |
+| [release](release) | builds the ZIP files for download |
+| [.github/workflows](.github/workflows) | publishes releases and the website automatically |
 
 ## Viewing the code at each stage
 Every stage has a Git tag.
@@ -118,3 +136,4 @@ Every stage has a Git tag.
 git checkout tahap-01   # code as of Stage 01
 git checkout main       # back to the latest version
 ```
+Tags that start with `v`, such as `v1.0.0`, mark versions you can download.

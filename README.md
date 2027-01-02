@@ -7,6 +7,20 @@ Repository ini adalah bahan belajar mata kuliah **Pemrograman Berorientasi Objek
 
 Game dibangun bertahap. Setiap tahap memakai satu materi kuliah dan punya penjelasannya sendiri.
 
+[![Halaman web Java 2D Game](screenshots/tahap-16_web.png)](https://illhammf.github.io/java-2d-game/)
+
+**[Buka halaman web](https://illhammf.github.io/java-2d-game/)** | **[Lihat rilis terbaru](https://github.com/illhammf/java-2d-game/releases/latest)**
+
+## Unduh dan main
+Tidak perlu memasang JDK atau mengompilasi kode.
+
+| Komputer | Unduh | Cara membuka |
+|---|---|---|
+| Windows | [java-2d-game-windows.zip](https://github.com/illhammf/java-2d-game/releases/latest/download/java-2d-game-windows.zip) | ekstrak ZIP-nya, lalu buka `Java 2D Game.exe` |
+| macOS, Linux, atau yang sudah punya Java 17 ke atas | [java-2d-game-jar.zip](https://github.com/illhammf/java-2d-game/releases/latest/download/java-2d-game-jar.zip) | ekstrak ZIP-nya, lalu jalankan `java -jar java-2d-game.jar` dari foldernya |
+
+Jika Windows menampilkan peringatan SmartScreen, klik **More info**, lalu **Run anyway**. Peringatan itu muncul karena aplikasinya tidak memakai sertifikat berbayar.
+
 ## Tampilan
 | Menu | Bermain |
 |---|---|
@@ -20,8 +34,8 @@ Game dibangun bertahap. Setiap tahap memakai satu materi kuliah dan punya penjel
 | ![Tahap 01](screenshots/tahap-01.png) | ![Tahap 05](screenshots/tahap-05.png) | ![Tahap 08](screenshots/tahap-08.png) | ![Tahap 14](screenshots/tahap-14_ingame.png) |
 | jendela dan pemain | peta dan koin | musuh | kamera, waktu, dan minimap |
 
-## Menjalankan
-Butuh **JDK 25** dan **Git**. Cara memasangnya ada di [Persiapan](docs/persiapan.md).
+## Menjalankan dari kode sumber
+Untuk membaca dan mengubah kodenya, butuh **JDK 25** dan **Git**. Cara memasangnya ada di [Persiapan](docs/persiapan.md).
 ```powershell
 git clone https://github.com/illhammf/java-2d-game.git
 cd java-2d-game
@@ -41,7 +55,7 @@ Panah kuning menunjuk koin terdekat, dan peta kecil di pojok menampilkan seluruh
 
 Setelah memilih mode, tentukan batas waktunya: ketik 10 sampai 600 detik, atau pilih **Tanpa Waktu**. Saat waktu habis, koin yang sudah diambil tetap dihitung.
 
-Papan nilai tersimpan di `hasil/papan-nilai.csv` dan bisa dibuka dengan Excel. Tutup file itu selama permainan, karena Excel menguncinya.
+Papan nilai tersimpan di `hasil/papan-nilai.csv`, di dalam folder game, dan bisa dibuka dengan Excel. Tutup file itu selama permainan, karena Excel menguncinya.
 
 | Tombol | Fungsi |
 |---|---|
@@ -98,6 +112,7 @@ Mulai dari Tahap 01, lalu lanjutkan berurutan.
 | [13](docs/tahap-13.md) | - | Pengembangan: gabungan materi | level, kamera, pedang, nilai |
 | [14](docs/tahap-14.md) | - | Pengembangan: gabungan materi | papan nilai, batas waktu, suara, minimap |
 | [15](docs/tahap-15.md) | - | Pengembangan: gabungan materi | pilihan waktu, tombol ramuan, musuh yang kembali |
+| [16](docs/tahap-16.md) | - | Pengembangan: rilis | file unduhan, rilis otomatis, halaman web |
 
 ## Isi repository
 | Folder | Isi |
@@ -107,6 +122,9 @@ Mulai dari Tahap 01, lalu lanjutkan berurutan.
 | [maps](maps) | file peta, termasuk peta yang sengaja dibuat salah |
 | [docs](docs) | penjelasan dan latihan setiap tahap |
 | [screenshots](screenshots) | gambar setiap tahap |
+| [site](site) | halaman web |
+| [release](release) | pembuat file ZIP yang dibagikan |
+| [.github/workflows](.github/workflows) | rilis dan halaman web yang diterbitkan otomatis |
 
 ## Melihat kode per tahap
 Setiap tahap diberi Git tag.
@@ -114,3 +132,4 @@ Setiap tahap diberi Git tag.
 git checkout tahap-01   # melihat kode pada Tahap 01
 git checkout main       # kembali ke versi terbaru
 ```
+Tag yang diawali `v`, misalnya `v1.0.0`, menandai versi yang bisa diunduh.
