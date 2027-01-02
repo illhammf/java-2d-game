@@ -1,0 +1,294 @@
+/* Warna diambil dari src/game/Theme.java dan TileMap.java, supaya halaman dan game terlihat satu keluarga */
+@font-face {
+  font-family: "Sour Gummy";
+  src: url("fonts/sour-gummy.woff2") format("woff2");
+  font-weight: 400 900;
+  font-stretch: 100% 125%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("fonts/atkinson-hyperlegible-next.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+:root {
+  --grass: #639b56;
+  --grass-light: #6ca55e;
+  --panel: #1e3a24;
+  --box: #182e1e;
+  --edge: #487054;
+  --coin: #ffd73c;
+  --orange: #e28426;
+  --bark: #3c280a;
+  --text: #ffffff;
+  --soft: #c9dccd;
+  --gap: 300px;       /* jarak antarbagian, tempat jalan menyeberang */
+  --lane: 0px;        /* ruang untuk jalan di layar sempit */
+  --display: "Sour Gummy", "Arial Rounded MT Bold", sans-serif;
+  --body: "Atkinson Hyperlegible Next", "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  color: var(--text);
+  font: 400 1.0625rem/1.6 var(--body);
+  /* Papan catur rumput. Terlihat sebelum canvas siap, atau jika JavaScript dimatikan */
+  background: conic-gradient(var(--grass-light) 25%, var(--grass) 0 50%, var(--grass-light) 0 75%, var(--grass) 0) 0 0 / 96px 96px;
+}
+
+h1, h2, h3, p, ul, ol, figure { margin: 0; padding: 0; }
+ul { list-style: none; }
+img { display: block; width: 100%; height: auto; }
+
+h2, h3 {
+  font-family: var(--display);
+  font-stretch: 112%;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+h2 { font-size: clamp(1.9rem, 1.2rem + 2.4vw, 3.1rem); font-weight: 800; }
+h3 { font-size: 1.35rem; font-weight: 700; }
+
+a { color: var(--coin); text-underline-offset: 0.2em; }
+
+:focus-visible { outline: 3px solid var(--coin); outline-offset: 3px; border-radius: 6px; }
+
+.skip { position: absolute; left: -999px; z-index: 20; padding: 0.6rem 1rem; background: var(--panel); }
+.skip:focus { left: 1rem; top: 1rem; }
+
+#world { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; }
+
+/* ---- Bilah atas, meniru HUD di game ---- */
+.hud {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  height: 60px;
+  padding: 0 clamp(0.75rem, 3vw, 2rem);
+  background: var(--panel);
+  border-bottom: 2px solid var(--edge);
+}
+
+.hud-stats, .hud-actions, .hud-stat { display: flex; align-items: center; }
+.hud-stats { gap: clamp(0.6rem, 2vw, 1.75rem); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hud-stats > canvas { margin-right: -0.5rem; }
+.hud-stat { gap: 0.4rem; }
+.hud-stat.got { animation: got 0.35s ease-out; }
+.hud-actions { gap: 0.9rem; }
+
+@keyframes got { 40% { transform: scale(1.22); color: var(--coin); } }
+
+.plain {
+  padding: 0.5rem 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  font: 600 0.95rem var(--body);
+  cursor: pointer;
+}
+.plain:hover { color: var(--text); text-decoration: underline; text-underline-offset: 0.25em; }
+
+/* ---- Tombol, meniru GameButton: punya sisi bawah dan turun saat ditekan ---- */
+.button {
+  --face: var(--orange);
+  --side: #9e5c1a;
+  display: inline-block;
+  padding: 0.75em 1.35em;
+  border: 0;
+  border-radius: 14px;
+  background: var(--face);
+  box-shadow: 0 6px 0 var(--side);
+  color: #241503;
+  font: 750 1.125rem/1.2 var(--body);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.08s, box-shadow 0.08s, background-color 0.15s;
+}
+.button:hover { background: #f29a3e; }
+.button:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--side); }
+.button.green { --side: #2b4634; background: #3f664b; color: var(--text); }
+.button.green:hover { background: #4d7a5a; }
+.button.small { padding: 0.5em 1em; font-size: 1rem; box-shadow: 0 4px 0 var(--side); border-radius: 11px; }
+.button.small:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--side); }
+
+/* ---- Susunan: isi bergantian di kiri dan kanan, jalannya lewat di sisi yang kosong ---- */
+main { width: min(1240px, 100% - 4rem); margin: 0 auto; }
+section { scroll-margin-top: 84px; padding-bottom: var(--gap); }
+.block { width: 62%; }
+.block[data-lane="left"] { margin-left: auto; }
+
+.panel {
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  background: color-mix(in srgb, var(--box) 95%, transparent);
+  border: 2px solid var(--edge);
+  border-radius: 26px;
+}
+.panel > * + * { margin-top: 1.25rem; }
+
+.note { color: var(--soft); max-width: 62ch; }
+
+/* ---- Pembuka ---- */
+.hero { display: flex; align-items: center; min-height: 100vh; min-height: 100svh; padding: 92px 0 32px; margin-bottom: calc(var(--gap) * 0.6); }
+
+.title {
+  font: 900 clamp(3rem, 12.2vw, 10.4rem)/0.86 var(--display);
+  font-stretch: 118%;
+  color: var(--coin);
+  letter-spacing: -0.01em;
+  -webkit-text-stroke: 0.11em var(--bark);
+  paint-order: stroke fill;
+  filter: drop-shadow(0.03em 0.05em 0 var(--bark));
+  white-space: nowrap;
+}
+.title > span { display: block; }
+.title i { display: inline-block; font-style: normal; animation: drop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) backwards, wave 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * 55ms), calc(0.7s + var(--i) * 190ms); }
+
+@keyframes drop { from { transform: translateY(-120vh) rotate(-25deg); } }
+@keyframes wave { 50% { transform: translateY(-0.085em); } }
+
+.lead, .hint { color: #0c1f0e; font-weight: 600; }
+.lead { max-width: 34ch; margin-top: 1.6rem; font-size: clamp(1.15rem, 0.95rem + 0.8vw, 1.5rem); line-height: 1.42; text-wrap: pretty; }
+.actions { display: flex; flex-wrap: wrap; gap: 1rem 1.1rem; margin-top: 1.7rem; }
+.hint { margin-top: 1.9rem; }
+
+/* ---- Jendela bertumpuk ---- */
+.on-grass { color: #fff; -webkit-text-stroke: 0.16em var(--bark); paint-order: stroke fill; }
+
+.windows { position: relative; margin: 5.5rem 84px 0 0; aspect-ratio: 952 / 871; }
+.windows figure {
+  position: absolute;
+  inset: 0;
+  z-index: calc(10 - var(--k, 0));
+  overflow: hidden;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px rgb(20 40 24 / 0.6), 0 16px 30px rgb(12 31 14 / 0.38);
+  transform: translate(calc(var(--k, 0) * 28px), calc(var(--k, 0) * -26px));
+  transition: transform 0.45s cubic-bezier(0.3, 1.25, 0.5, 1);
+  cursor: pointer;
+}
+.windows figure::after { content: ""; position: absolute; inset: 0; background: #0c1f0e; opacity: calc(var(--k, 0) * 0.14); transition: opacity 0.45s; }
+.windows figure.leaving { animation: leave 0.5s ease-in-out; }
+@keyframes leave { 45% { transform: translate(-46%, 30px) rotate(-7deg); z-index: 11; } 46% { z-index: 1; } }
+
+.caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+  padding: 1rem 1.25rem;
+  background: var(--box);
+  border-radius: 16px;
+}
+.caption p { min-height: 3.2em; }
+.caption .button { flex: none; }
+
+/* ---- Tombol keyboard ---- */
+.keys li {
+  display: grid;
+  grid-template-columns: 96px 176px 1fr;
+  align-items: center;
+  gap: 1rem;
+  min-height: 92px;
+  border-top: 1px solid #33523b;
+}
+.keys li:first-child { border-top: 0; }
+.keys canvas { justify-self: center; }
+.caps { display: flex; gap: 6px; }
+
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: #f5f8f5;
+  box-shadow: 0 5px 0 #96a09b;
+  color: var(--panel);
+  font: 800 1rem var(--body);
+  transition: transform 0.06s, box-shadow 0.06s, background-color 0.06s;
+}
+kbd.wide { min-width: 130px; }
+kbd.down { transform: translateY(4px); box-shadow: 0 1px 0 #96a09b; background: var(--coin); }
+
+/* ---- Musuh ---- */
+.foes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2rem 1.25rem; }
+.foes li { grid-column: span 2; }
+.foes li:nth-child(4), .foes li:nth-child(5) { grid-column: span 3; }
+.foes li { display: grid; grid-template-rows: 124px auto auto; }
+.foes canvas { align-self: end; }
+.foes h3 { margin: 0.6rem 0 0.25rem; }
+.foes p { color: var(--soft); max-width: 30ch; }
+
+/* ---- Perjalanan 15 tahap ---- */
+.stage-screen { position: relative; aspect-ratio: 952 / 871; overflow: hidden; border-radius: 10px; background: #0f2014; }
+.stage-screen img { position: absolute; inset: 0; animation: appear 0.3s; }
+@keyframes appear { from { opacity: 0; } }
+.stage-controls { display: flex; align-items: center; gap: 1.25rem; margin-top: 1.25rem; }
+.stage-controls .button { min-width: 6.2em; }
+.stage-text { display: grid; gap: 0.15rem; margin-top: 0.9rem; }
+.stage-text strong { font: 700 1.35rem/1.2 var(--display); font-stretch: 112%; }
+
+input[type="range"] { flex: 1; min-width: 0; height: 34px; margin: 0; background: none; appearance: none; cursor: pointer; }
+input[type="range"]::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; background: #d6b47a; box-shadow: inset 0 0 0 2px #be9a62; }
+input[type="range"]::-moz-range-track { height: 14px; border-radius: 7px; background: #d6b47a; box-shadow: inset 0 0 0 2px #be9a62; }
+input[type="range"]::-webkit-slider-thumb { appearance: none; width: 30px; height: 30px; margin-top: -8px; border: 3px solid #c8960f; border-radius: 50%; background: var(--coin); }
+input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border: 3px solid #c8960f; border-radius: 50%; background: var(--coin); }
+
+/* ---- Unduh ---- */
+.last { padding-bottom: 40px; min-height: calc(100vh - 150px); }
+.downloads { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; }
+.downloads p { margin-top: 0.9rem; color: var(--soft); }
+.steps { padding-left: 1.4rem; max-width: 66ch; }
+.steps li + li { margin-top: 0.6rem; }
+.steps li::marker { color: var(--coin); font-weight: 800; }
+code { padding: 0.1em 0.4em; border-radius: 6px; background: #0f2014; font-size: 0.95em; overflow-wrap: anywhere; }
+
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; padding: 1.5rem clamp(1rem, 4vw, 3rem); background: var(--panel); border-top: 2px solid var(--edge); }
+footer a + a { margin-left: 1.25rem; }
+@media (min-width: 901px) { footer { padding-right: 130px; } } /* ruang untuk minimap */
+
+#minimap { position: fixed; right: 18px; bottom: 18px; z-index: 9; border: 4px solid var(--panel); border-radius: 8px; cursor: pointer; visibility: hidden; }
+
+.confetti { position: fixed; inset: 0; z-index: 15; width: 100%; height: 100%; pointer-events: none; }
+
+/* ---- Layar sempit: isi hampir selebar layar, jalannya lewat di tepi ---- */
+@media (max-width: 900px) {
+  :root { --gap: 210px; --lane: 46px; }
+  main { width: auto; margin: 0; }
+  .block { width: auto; margin: 0 var(--lane) 0 10px; }
+  .block[data-lane="left"] { margin: 0 10px 0 var(--lane); }
+  .hero { align-items: start; padding-top: 120px; }
+  .hero .block { padding-left: 8px; }
+  .title { font-size: 17vw; }
+  .panel { padding: 1.25rem 1.1rem; border-radius: 20px; }
+  .windows { margin: 4rem 42px 0 0; }
+  .windows figure { transform: translate(calc(var(--k, 0) * 14px), calc(var(--k, 0) * -14px)); }
+  .caption { flex-direction: column; align-items: start; gap: 0.75rem; }
+  .foes, .foes li:nth-child(n) { grid-template-columns: 1fr; grid-column: auto; }
+  .foes { gap: 1.1rem; }
+  .foes li:nth-child(n) { grid-template-columns: 96px 1fr; grid-template-rows: auto auto; column-gap: 0.75rem; align-items: center; }
+  .foes canvas { grid-row: span 2; justify-self: center; align-self: center; }
+  .foes h3 { margin: 0; align-self: end; }
+  .foes p { align-self: start; }
+  .keys li { grid-template-columns: 76px 1fr; padding: 0.7rem 0; gap: 0.35rem 0.75rem; }
+  .keys canvas { grid-row: span 2; }
+  #minimap { display: none; }
+  .hud-name { display: none; }
+}
+
+/* ---- Jeda, dari tombol di HUD atau dari pengaturan perangkat ---- */
+.still *, .still *::after { animation: none !important; transition: none !important; }
+.still { scroll-behavior: auto; }

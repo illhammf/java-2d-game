@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Java 2D Game</title>
+  <meta name="description" content="Game petualangan 2D yang ditulis dengan Java tanpa game engine. Kumpulkan semua koin, hindari musuhnya, dan kejar nilai 100. Gratis untuk Windows, macOS, dan Linux.">
+  <meta name="theme-color" content="#1e3a24">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Java 2D Game">
+  <meta property="og:description" content="Kumpulkan semua koin, hindari musuhnya, dan kejar nilai 100. Ditulis dengan Java, tanpa game engine.">
+  <meta property="og:url" content="https://illhammf.github.io/java-2d-game/">
+  <meta property="og:image" content="https://illhammf.github.io/java-2d-game/img/bagikan.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="img/ikon.png" type="image/png">
+  <link rel="preload" href="fonts/sour-gummy.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="img/sprites.webp" as="image">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#isi">Langsung ke isi</a>
+
+  <!-- Peta di belakang halaman. Semua isinya hanya hiasan, jadi disembunyikan dari pembaca layar -->
+  <canvas id="world" aria-hidden="true"></canvas>
+
+  <header class="hud">
+    <div class="hud-stats" aria-hidden="true">
+      <canvas data-sprite="diam" data-size="34"></canvas>
+      <span class="hud-name">Kamu</span>
+      <span class="hud-stat"><canvas data-sprite="koin" data-size="30"></canvas><b id="coin-count">0 / 10</b></span>
+      <span class="hud-stat">Nilai: <b id="score">0</b></span>
+    </div>
+    <div class="hud-actions">
+      <button class="plain" id="pause" type="button" aria-pressed="false">Jeda</button>
+      <a class="button small" href="#unduh">Unduh</a>
+    </div>
+  </header>
+
+  <main id="isi">
+    <section class="hero">
+      <div class="block" data-lane="right" data-clear>
+        <h1 class="title" aria-label="Java 2D Game"><span aria-hidden="true">Java 2D</span> <span aria-hidden="true">Game</span></h1>
+        <p class="lead">Game petualangan yang seluruhnya ditulis dengan Java, tanpa game engine. Kumpulkan semua koin, hindari musuhnya, dan kejar nilai 100.</p>
+        <p class="actions">
+          <a class="button" href="https://github.com/illhammf/java-2d-game/releases/latest/download/java-2d-game-windows.zip">Unduh untuk Windows</a>
+          <a class="button green" href="https://github.com/illhammf/java-2d-game">Lihat kodenya</a>
+        </p>
+        <p class="hint">Gulir ke bawah, dia ikut berjalan.</p>
+      </div>
+    </section>
+
+    <section id="cuplikan">
+      <div class="block" data-lane="left" data-clear>
+        <h2 class="on-grass">Seperti ini mainnya</h2>
+        <!-- Jendela bertumpuk. Klik untuk membawa jendela berikutnya ke depan -->
+        <div class="windows" id="windows">
+          <figure data-caption="Di level Sangat Sulit, 12 pengejar tambahan ikut masuk ke peta. Panah dan peta kecil membantumu mencari koin terakhir.">
+            <img src="img/tahap-14.webp" width="952" height="871" alt="Permainan di Peta 5: pemain dikejar empat musuh merah di dekat danau, dengan waktu tersisa 2 menit 23 detik">
+          </figure>
+          <figure data-caption="Tulis namamu, pilih satu dari lima peta, lalu tentukan seberapa sulit levelnya.">
+            <img src="img/menu.webp" width="951" height="863" loading="lazy" alt="Menu utama berisi kotak nama, pilihan peta, pilihan level, dan pratinjau peta">
+          </figure>
+          <figure data-caption="Main Biasa bebas dicoba berkali-kali. Pengambilan Nilai hasilnya dicatat di papan nilai.">
+            <img src="img/mode.webp" width="962" height="870" loading="lazy" alt="Pertanyaan: permainan ini untuk apa? Pilihannya Pengambilan Nilai atau Main Biasa">
+          </figure>
+          <figure data-caption="Batas waktunya kamu yang tentukan. Kalau habis, koin yang sudah diambil tetap dihitung.">
+            <img src="img/tahap-15.webp" width="953" height="871" loading="lazy" alt="Layar Waktu habis, stop, dengan nilai 32 dan jam weker yang pingsan">
+          </figure>
+        </div>
+        <div class="caption">
+          <p id="window-caption" aria-live="polite"></p>
+          <button class="button green small" id="next-window" type="button">Jendela berikutnya</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tombol">
+      <div class="block panel" data-lane="right" data-clear>
+        <h2>Cukup pakai keyboard</h2>
+        <ul class="keys">
+          <li>
+            <canvas data-sprite="kanan" data-size="56" aria-hidden="true"></canvas>
+            <span class="caps"><kbd data-key="w">W</kbd><kbd data-key="a">A</kbd><kbd data-key="s">S</kbd><kbd data-key="d">D</kbd></span>
+            <span>Bergerak. Tombol panah juga bisa.</span>
+          </li>
+          <li>
+            <canvas data-sprite="serang" data-size="56" aria-hidden="true"></canvas>
+            <span class="caps"><kbd class="wide" data-key=" ">Spasi</kbd></span>
+            <span>Mengayunkan pedang ke arah pandang.</span>
+          </li>
+          <li>
+            <canvas data-sprite="ramuan-heal" data-size="56" aria-hidden="true"></canvas>
+            <span class="caps"><kbd data-key="f">F</kbd></span>
+            <span>Ramuan Hati, menambah satu setengah hati.</span>
+          </li>
+          <li>
+            <canvas data-sprite="lari" data-size="56" aria-hidden="true"></canvas>
+            <span class="caps"><kbd data-key="g">G</kbd></span>
+            <span>Ramuan Kilat, lari lebih cepat selama 6 detik.</span>
+          </li>
+          <li>
+            <canvas data-sprite="tameng" data-size="56" aria-hidden="true"></canvas>
+            <span class="caps"><kbd data-key="h">H</kbd></span>
+            <span>Ramuan Tameng, kebal selama 6 detik.</span>
+          </li>
+          <li>
+            <canvas data-sprite="jam" data-size="56" aria-hidden="true"></canvas>
+            <span class="caps"><kbd data-key="p">P</kbd></span>
+            <span>Jeda. Waktunya ikut berhenti.</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="musuh">
+      <div class="block panel" data-lane="left" data-clear>
+        <h2>Lima musuh, lima kelakuan</h2>
+        <ul class="foes">
+          <li><canvas data-sprite="penjaga" data-size="84" aria-hidden="true"></canvas><h3>Penjaga</h3><p>Berjalan bolak-balik. Kalah dengan 2&nbsp;pukulan.</p></li>
+          <li><canvas data-sprite="pengejar" data-size="84" aria-hidden="true"></canvas><h3>Pengejar</h3><p>Mengejar kalau kamu dekat, dan bisa memutari pohon. 3&nbsp;pukulan.</p></li>
+          <li><canvas data-sprite="slime" data-size="84" aria-hidden="true"></canvas><h3>Slime</h3><p>Melompat ke arah yang tidak terduga. 1&nbsp;pukulan.</p></li>
+          <li><canvas data-sprite="kelelawar" data-size="84" aria-hidden="true"></canvas><h3>Kelelawar</h3><p>Terbang miring dan memantul. 1&nbsp;pukulan.</p></li>
+          <li><canvas data-sprite="hantu" data-size="84" aria-hidden="true"></canvas><h3>Hantu</h3><p>Saat memudar dia tidak berbahaya, tapi juga tidak bisa dipukul. 2&nbsp;pukulan.</p></li>
+        </ul>
+        <p class="note">Mereka juga berkeliaran di halaman ini. Klik salah satunya untuk memukul, dan dia muncul lagi 15 detik kemudian, sama seperti di game.</p>
+      </div>
+    </section>
+
+    <section id="perjalanan">
+      <div class="block panel" data-lane="right" data-clear>
+        <h2>Dari satu kotak sampai jadi game</h2>
+        <p>Game ini dibangun dalam 15 tahap sebagai bahan belajar Pemrograman Berorientasi Objek. Geser untuk melihat perubahannya.</p>
+        <div class="stage">
+          <div class="stage-screen" id="stage-screen">
+            <img src="img/tahap-01.webp" width="985" height="775" loading="lazy" alt="Tampilan game pada Tahap 01">
+          </div>
+          <div class="stage-controls">
+            <button class="button small" id="stage-play" type="button">Putar</button>
+            <input id="stage-range" type="range" min="1" max="15" value="1" step="1" aria-label="Pilih tahap">
+          </div>
+          <p class="stage-text">
+            <strong id="stage-name">Tahap 01: Class dan Object</strong>
+            <span id="stage-info">Jendela dan pemain.</span>
+            <a id="stage-link" href="https://github.com/illhammf/java-2d-game/blob/main/docs/tahap-01.md">Baca penjelasan Tahap 01</a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="unduh" class="last">
+      <div class="block panel" data-lane="left" data-clear>
+        <h2 id="finish-title">Giliranmu bermain</h2>
+        <p id="finish-text">Gratis, dan tidak perlu dipasang.</p>
+        <div class="downloads">
+          <div>
+            <a class="button" href="https://github.com/illhammf/java-2d-game/releases/latest/download/java-2d-game-windows.zip">Unduh untuk Windows</a>
+            <p>Java sudah ada di dalamnya.</p>
+          </div>
+          <div>
+            <a class="button green" href="https://github.com/illhammf/java-2d-game/releases/latest/download/java-2d-game-jar.zip">Unduh file JAR</a>
+            <p>Untuk macOS, Linux, atau yang sudah punya Java 17 ke atas.</p>
+          </div>
+        </div>
+        <ol class="steps">
+          <li>Ekstrak file ZIP-nya dulu. Game tidak bisa dibuka langsung dari dalam ZIP.</li>
+          <li>Di Windows, buka <b>Java 2D Game.exe</b>. Untuk versi JAR, jalankan <code>java -jar java-2d-game.jar</code> dari foldernya.</li>
+          <li>Kalau Windows menampilkan peringatan SmartScreen, klik <b>More info</b>, lalu <b>Run anyway</b>. Peringatan itu muncul karena aplikasinya tidak memakai sertifikat berbayar.</li>
+        </ol>
+        <p class="note" id="version"><a href="https://github.com/illhammf/java-2d-game/releases">Lihat semua versi di GitHub</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Dibuat oleh Ilham Firmansyah sebagai bahan belajar mata kuliah PBO.</p>
+    <p><a href="https://github.com/illhammf/java-2d-game#readme">Panduan lengkap</a> <a href="https://github.com/illhammf/java-2d-game/blob/main/README.en.md" lang="en" hreflang="en">Read in English</a></p>
+  </footer>
+
+  <canvas id="minimap" aria-hidden="true"></canvas>
+
+  <script src="sprites.js"></script>
+  <script src="world.js"></script>
+  <script src="page.js"></script>
+</body>
+</html>
