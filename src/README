@@ -3,14 +3,15 @@ Kode sumber Java 2D Game
 Folder game (package game)
 
 Main.java        titik awal program, membuat jendela
-ScreenManager.java  berpindah antara menu, pertanyaan mode, papan nilai, dan game
+ScreenManager.java  berpindah antara menu, pertanyaan mode dan waktu, papan nilai, dan game
 ScenePanel.java  class induk untuk layar yang berlatar pemandangan
 MenuPanel.java   layar menu: nama, pilihan peta, level, dan tombol (turunan ScenePanel)
 ModePanel.java   pertanyaan mode permainan (turunan ScenePanel)
+TimePanel.java   pertanyaan batas waktu dan pemeriksaan isiannya (turunan ScenePanel)
 ScorePanel.java  tabel papan nilai (turunan ScenePanel)
 ScoreBoard.java  menyimpan dan membaca papan nilai di hasil/papan-nilai.csv
 ScoreEntry.java  satu hasil permainan, bisa diurutkan
-GameSettings.java  nama, peta, level, dan mode yang dipilih
+GameSettings.java  nama, peta, level, mode, dan batas waktu yang dipilih
 GameMode.java    enum mode: Pengambilan Nilai atau Main Biasa
 Difficulty.java  enum level beserta angka kesulitannya
 MapChoice.java   satu pilihan peta di menu
@@ -27,10 +28,11 @@ Confetti.java    satu potong confetti di layar menang
 GameButton.java  tombol berwarna
 RoundedPanel.java  kotak dengan sudut membulat
 EntityIcon.java  memakai gambar entity sebagai ikon
+KeyIcon.java     ikon lain yang ditambahi huruf tombolnya
 GameState.java   enum keadaan permainan
 Theme.java       warna yang dipakai bersama
 GamePanel.java   kanvas game: game loop, kamera, daftar semua entity, dan keadaan permainan
-Clock.java       jam yang menghitung mundur sisa waktu (turunan Entity)
+Clock.java       jam yang menghitung mundur, atau hanya mencatat waktu jika tanpa batas (turunan Entity)
 ClockBadge.java  tampilan waktu di atas kanvas
 CoinArrow.java   panah ke koin terdekat
 Minimap.java     peta kecil di pojok kanvas
@@ -38,8 +40,8 @@ Entity.java      class induk: posisi, ukuran, hitbox, gerak, animasi, dan perila
 Player.java      pemain: nama, nilai, energi, pedang, inventory (turunan Entity)
 Coin.java        koin yang bisa dikumpulkan (turunan Entity)
 Potion.java      ramuan yang disimpan di inventory (turunan Entity)
-PotionType.java  enum jenis ramuan: Hati, Kilat, Tameng
-Enemy.java       musuh yang berpatroli, punya nyawa (turunan Entity)
+PotionType.java  enum jenis ramuan beserta tombolnya: Hati (F), Kilat (G), Tameng (H)
+Enemy.java       musuh yang berpatroli, punya nyawa, muncul lagi setelah kalah (turunan Entity)
 ChaserEnemy.java musuh yang mengejar pemain (turunan Enemy)
 SlimeEnemy.java  musuh yang melompat ke arah acak (turunan Enemy)
 BatEnemy.java    musuh yang terbang miring dan memantul (turunan Enemy)
@@ -54,7 +56,7 @@ MapData.java     hasil membaca peta: petak dan posisi entity
 EntitySpawn.java simbol dan posisi satu entity di file peta
 MapFormatException.java  kesalahan isi file peta, dengan nomor baris
 TileMap.java     data peta, gambar peta, dan pemeriksaan petak padat
-KeyHandler.java  mencatat tombol arah, pedang (SPASI), ramuan (1, 2, 3), jeda (P atau ESC), dan suara (M)
+KeyHandler.java  mencatat tombol arah, pedang (SPASI), ramuan (F, G, H atau 1, 2, 3), jeda (P atau ESC), dan suara (M)
 Sound.java       enum semua efek suara beserta nadanya
 Wave.java        enum bentuk gelombang suara
 ToneMaker.java   mengubah nada menjadi data suara
