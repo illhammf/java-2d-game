@@ -11,8 +11,8 @@ Game dibangun bertahap. Setiap tahap memakai satu materi kuliah dan punya penjel
 | Menu | Bermain |
 |---|---|
 | ![Menu](screenshots/tahap-14_menu.png) | ![Bermain](screenshots/tahap-14_ingame.png) |
-| **Pertanyaan mode** | **Layar hasil** |
-| ![Pertanyaan mode](screenshots/tahap-14_konfirmasi.png) | ![Layar hasil](screenshots/tahap-14_nilai.png) |
+| **Pertanyaan mode** | **Waktu habis** |
+| ![Pertanyaan mode](screenshots/tahap-14_konfirmasi.png) | ![Waktu habis](screenshots/tahap-15_waktuhabis.png) |
 
 ### Dari satu kotak sampai menjadi game
 | Tahap 01 | Tahap 05 | Tahap 08 | Tahap 14 |
@@ -31,7 +31,7 @@ java -cp out game.Main
 Jalankan dari folder utama repository, karena game membaca peta dari folder `maps`.
 
 ## Cara bermain
-Kumpulkan semua koin sebelum waktunya habis untuk mendapat nilai 100. Tempat koin diacak setiap permainan dimulai.
+Kumpulkan semua koin untuk mendapat nilai 100. Tempat koin diacak setiap permainan dimulai.
 Panah kuning menunjuk koin terdekat, dan peta kecil di pojok menampilkan seluruh peta.
 
 | Mode | Hasilnya |
@@ -39,15 +39,17 @@ Panah kuning menunjuk koin terdekat, dan peta kecil di pojok menampilkan seluruh
 | Pengambilan Nilai | dicatat di papan nilai, termasuk jika berhenti di tengah permainan |
 | Main Biasa | tidak dicatat |
 
+Setelah memilih mode, tentukan batas waktunya: ketik 10 sampai 600 detik, atau pilih **Tanpa Waktu**. Saat waktu habis, koin yang sudah diambil tetap dihitung.
+
 Papan nilai tersimpan di `hasil/papan-nilai.csv` dan bisa dibuka dengan Excel. Tutup file itu selama permainan, karena Excel menguncinya.
 
 | Tombol | Fungsi |
 |---|---|
 | WASD atau panah | bergerak |
 | SPASI | mengayunkan pedang |
-| 1 atau F | Ramuan Hati: menambah satu setengah hati |
-| 2 | Ramuan Kilat: lari lebih cepat selama 6 detik |
-| 3 | Ramuan Tameng: kebal selama 6 detik |
+| F atau 1 | Ramuan Hati: menambah satu setengah hati |
+| G atau 2 | Ramuan Kilat: lari lebih cepat selama 6 detik |
+| H atau 3 | Ramuan Tameng: kebal selama 6 detik |
 | P atau ESC | jeda dan lanjut |
 | M | menyalakan dan mematikan suara |
 
@@ -59,12 +61,14 @@ Papan nilai tersimpan di `hasil/papan-nilai.csv` dan bisa dibuka dengan Excel. T
 | Kelelawar | terbang miring dan memantul | 1 |
 | Hantu | saat memudar tidak berbahaya dan tidak bisa dipukul | 2 |
 
-| Level | Pengejar tambahan | Hati yang hilang saat tersentuh | Pohon tambahan | Waktu per koin |
-|---|---|---|---|---|
-| Mudah | 0 | 0,5 | 0% | 9 detik |
-| Sedang | 3 | 0,5 | 7% | 8 detik |
-| Sulit | 6 | 1 | 14% | 7 detik |
-| Sangat Sulit | 12 | 1,5 | 22% | 6 detik |
+Musuh yang kalah muncul lagi di tempat awalnya setelah 15 detik.
+
+| Level | Pengejar tambahan | Hati yang hilang saat tersentuh | Pohon tambahan |
+|---|---|---|---|
+| Mudah | 0 | 0,5 | 0% |
+| Sedang | 3 | 0,5 | 7% |
+| Sulit | 6 | 1 | 14% |
+| Sangat Sulit | 12 | 1,5 | 22% |
 
 | Peta | Ukuran (petak) | Koin | Musuh di level Mudah |
 |---|---|---|---|
@@ -93,6 +97,7 @@ Mulai dari Tahap 01, lalu lanjutkan berurutan.
 | [12](docs/tahap-12.md) | - | Pengembangan: gabungan materi | lima peta, musuh baru, animasi |
 | [13](docs/tahap-13.md) | - | Pengembangan: gabungan materi | level, kamera, pedang, nilai |
 | [14](docs/tahap-14.md) | - | Pengembangan: gabungan materi | papan nilai, batas waktu, suara, minimap |
+| [15](docs/tahap-15.md) | - | Pengembangan: gabungan materi | pilihan waktu, tombol ramuan, musuh yang kembali |
 
 ## Isi repository
 | Folder | Isi |

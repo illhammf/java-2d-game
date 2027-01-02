@@ -13,8 +13,8 @@ The game is built in stages. Each stage applies one course topic and has its own
 | Menu | Gameplay |
 |---|---|
 | ![Menu](screenshots/tahap-14_menu.png) | ![Gameplay](screenshots/tahap-14_ingame.png) |
-| **Mode question** | **Result screen** |
-| ![Mode question](screenshots/tahap-14_konfirmasi.png) | ![Result screen](screenshots/tahap-14_nilai.png) |
+| **Mode question** | **Time is up** |
+| ![Mode question](screenshots/tahap-14_konfirmasi.png) | ![Time is up](screenshots/tahap-15_waktuhabis.png) |
 
 ### From an empty window to a game
 | Stage 01 | Stage 05 | Stage 08 | Stage 14 |
@@ -32,10 +32,10 @@ java -cp out game.Main
 ```
 Run it from the repository root, because the game loads its maps from the `maps` folder.
 
-To start, type your name in **Nama**, pick a map (**Peta**) and a difficulty (**Level**), then click **Mulai**. The game then asks what the session is for: a graded run or free play.
+To start, type your name in **Nama**, pick a map (**Peta**) and a difficulty (**Level**), then click **Mulai**. The game then asks two questions: whether this is a graded run or free play, and whether you want a time limit.
 
 ## How to play
-Collect every coin before time runs out to score 100. Coins are placed at random each time a game starts.
+Collect every coin to score 100. Coins are placed at random each time a game starts.
 A yellow arrow points to the nearest coin, and the minimap in the corner shows the whole map.
 
 | Mode | Result |
@@ -43,15 +43,17 @@ A yellow arrow points to the nearest coin, and the minimap in the corner shows t
 | Graded (*Pengambilan Nilai*) | saved to the scoreboard, even if you quit partway through |
 | Free play (*Main Biasa*) | not saved |
 
+After choosing a mode, set the time limit: type 10 to 600 seconds and click **Pakai Waktu**, or choose **Tanpa Waktu** for no limit. When time runs out, the coins you already have still count.
+
 The scoreboard is stored in `hasil/papan-nilai.csv` and opens in Excel. Keep the file closed while playing, because Excel locks it.
 
 | Key | Action |
 |---|---|
 | WASD or arrow keys | move |
 | SPACE | swing the sword |
-| 1 or F | Heart Potion (*Ramuan Hati*): restores one and a half hearts |
-| 2 | Speed Potion (*Ramuan Kilat*): run faster for 6 seconds |
-| 3 | Shield Potion (*Ramuan Tameng*): take no damage for 6 seconds |
+| F or 1 | Heart Potion (*Ramuan Hati*): restores one and a half hearts |
+| G or 2 | Speed Potion (*Ramuan Kilat*): run faster for 6 seconds |
+| H or 3 | Shield Potion (*Ramuan Tameng*): take no damage for 6 seconds |
 | P or ESC | pause and resume |
 | M | turn sound on or off |
 
@@ -63,12 +65,14 @@ The scoreboard is stored in `hasil/papan-nilai.csv` and opens in Excel. Keep the
 | Bat (*Kelelawar*) | flies diagonally and bounces off obstacles | 1 |
 | Ghost (*Hantu*) | harmless while faded, but cannot be hit either | 2 |
 
-| Difficulty | Extra chasers | Hearts lost per touch | Extra trees | Time per coin |
-|---|---|---|---|---|
-| Easy (*Mudah*) | 0 | 0.5 | 0% | 9 seconds |
-| Medium (*Sedang*) | 3 | 0.5 | 7% | 8 seconds |
-| Hard (*Sulit*) | 6 | 1 | 14% | 7 seconds |
-| Very Hard (*Sangat Sulit*) | 12 | 1.5 | 22% | 6 seconds |
+Defeated enemies come back at their starting point after 15 seconds.
+
+| Difficulty | Extra chasers | Hearts lost per touch | Extra trees |
+|---|---|---|---|
+| Easy (*Mudah*) | 0 | 0.5 | 0% |
+| Medium (*Sedang*) | 3 | 0.5 | 7% |
+| Hard (*Sulit*) | 6 | 1 | 14% |
+| Very Hard (*Sangat Sulit*) | 12 | 1.5 | 22% |
 
 | Map | Size (tiles) | Coins | Enemies on Easy |
 |---|---|---|---|
@@ -97,6 +101,7 @@ Start with Stage 01 and work through them in order. The linked write-ups are in 
 | [12](docs/tahap-12.md) | - | Extension: topics combined | five maps, new enemies, animation |
 | [13](docs/tahap-13.md) | - | Extension: topics combined | difficulty levels, camera, sword, score |
 | [14](docs/tahap-14.md) | - | Extension: topics combined | scoreboard, time limit, sound, minimap |
+| [15](docs/tahap-15.md) | - | Extension: topics combined | time limit choice, potion keys, returning enemies |
 
 ## Repository layout
 | Folder | Contents |
