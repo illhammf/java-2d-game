@@ -1,0 +1,24 @@
+JAVA 2D GAME
+
+Cara membuka
+- Ekstrak file ZIP ini dulu. Jangan membuka game langsung dari dalam ZIP.
+- Versi Windows : klik dua kali "Java 2D Game.exe".
+- Versi JAR     : butuh Java 17 ke atas. Buka terminal di folder ini, lalu jalankan
+                  java -jar java-2d-game.jar
+- Biarkan folder maps tetap di sebelah programnya, karena peta dibaca dari sana.
+
+Jika Windows menampilkan peringatan SmartScreen, klik "More info", lalu "Run anyway".
+Peringatan itu muncul karena aplikasi ini tidak memakai sertifikat berbayar.
+
+Tombol
+WASD atau panah   bergerak
+SPASI             mengayunkan pedang
+F, G, H           Ramuan Hati, Ramuan Kilat, Ramuan Tameng
+P atau ESC        jeda
+M                 suara
+
+Papan nilai
+Mode Pengambilan Nilai menyimpan hasil di hasil/papan-nilai.csv, di dalam folder ini.
+Tutup Excel selama bermain, karena Excel mengunci file yang dibukanya.
+
+Kode sumber dan penjelasannya: https://github.com/illhammf/java-2d-game

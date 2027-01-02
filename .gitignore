@@ -1,5 +1,6 @@
-# hasil kompilasi tidak perlu di-push
+# hasil kompilasi dan paket rilis tidak perlu di-push
 out/
+dist/
 
 # papan nilai berisi nama mahasiswa, jadi tidak boleh ikut ter-push
 hasil/
